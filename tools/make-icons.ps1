@@ -1,4 +1,4 @@
-# Generates the Pixel Par app icons from a 16x16 pixel-art design.
+# Generates the Crazy Golf Mastery app icons from a 16x16 pixel-art design.
 # Run from the project folder:   powershell -ExecutionPolicy Bypass -File tools\make-icons.ps1
 # Edit $art below to redesign the icon (each row must be 16 characters).
 

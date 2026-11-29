@@ -1,4 +1,4 @@
-# Tiny local web server for testing Pixel Par (including installing it as an app).
+# Tiny local web server for testing Crazy Golf Mastery (including installing it as an app).
 # Run from the project folder:   powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 # Then open http://localhost:8080 in Chrome or Edge. Press Ctrl+C to stop.
 param([int]$Port = 8080)
