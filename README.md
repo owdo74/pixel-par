@@ -53,6 +53,17 @@ Browsers only allow installing from an **https://** address. Two free and easy o
 Players get the new version the next time they open the game while online.
 If you change the courses, also bump `BEST_KEY` in `index.html` so old best scores don't carry over.
 
+## Courses
+
+**PLAY ROUND** asks which course to play, and **HOLE SELECT** has a tab for each one:
+
+- **Classic** (par 63): the original 18 (`LEVELS`).
+- **Lagoon** (par 67): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
+- **Labyrinth** (par 68): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
+
+Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
+20 x 27 holes and add it to `COURSES`. Pars come from the par robot (`botShots`).
+
 ## Daily Round
 
 **DAILY ROUND** is 18 brand new holes every day, the same for everyone. Each nine gets harder as it goes.
