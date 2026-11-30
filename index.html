@@ -1653,13 +1653,20 @@ function stepBall() {
   }
 
   // Whirlpools: pull the ball in and swirl it round. Fast balls skim past; slow ones get swallowed.
+  // The swirl only bends the ball's path; churning water drags it, so it can't circle forever,
+  // and anything still caught after 1.5 seconds goes down.
+  let inWhirl = false;
   if (ball.boost !== 'shield') for (const w of whirls) {
     const wx = w.x - ball.x, wy = w.y - ball.y, d = Math.hypot(wx, wy);
     if (d >= WR) continue;
-    if (d < 2.5 && sp < 2.2) { splash('whirl'); return; }
+    inWhirl = true;
+    if ((d < 2.5 && sp < 2.2) || ball.whirlT > 90) { splash('whirl'); return; }
     const k = 0.075 * (1 - d / WR) / Math.max(d, 0.5);
-    ball.vx += wx * k - wy * k * 0.45; ball.vy += wy * k + wx * k * 0.45;
+    ball.vx += wx * k - wy * k * 0.25; ball.vy += wy * k + wx * k * 0.25;
+    const drag = 1 - 0.03 * (1 - d / WR);
+    ball.vx *= drag; ball.vy *= drag;
   }
+  ball.whirlT = inWhirl ? (ball.whirlT || 0) + 1 : 0;
 
   const t = tileAt(ball.x, ball.y);
   if (t === 'w' && ball.boost !== 'float') { splash(); return; }
@@ -1706,7 +1713,7 @@ function shoot(nx, ny, pw) {
   ball.shotX = ball.x; ball.shotY = ball.y;
   const v = fx.maxv * pw;
   ball.vx = nx * v; ball.vy = ny * v; ball.moving = true;
-  ball.boost = null;
+  ball.boost = null; ball.whirlT = 0;
   if (armed && perksOn() && player.boost[armed] > 0) { ball.boost = armed; player.boost[armed]--; savePlayer(); }
   armed = null;
   strokes++; shotLog.push(1); saveProg();
@@ -1722,7 +1729,7 @@ function splash(pit = false) {
     life: 26 + Math.random() * 10, col: pit && !whirl ? (Math.random() < 0.5 ? '#6b4a2b' : '#3a2a1a') : (Math.random() < 0.5 ? C.waterHi : C.white), g: 0.09
   });
   sfx(pit && !whirl ? 'thud' : 'splash');
-  ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false; ball.lock = -1; ball.boost = null;
+  ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false; ball.lock = -1; ball.boost = null; ball.whirlT = 0;
   if (!pit && fx.freeSplash && !floatUsed) { floatUsed = true; toast = { text: 'IT FLOATS! FREE', t: 70 }; return; }
   strokes++; shotLog.push(2); saveProg();
   toast = { text: whirl ? 'SUCKED IN! +1' : pit ? 'DROPPED! +1' : 'SPLASH! +1', t: 70 };
