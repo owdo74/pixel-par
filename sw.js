@@ -3,7 +3,7 @@
 // When you release a new version of the game, bump CACHE_VERSION.
 // Players get the update the next time they open the game while online
 // (the game is served from the cache immediately and refreshed in the background).
-const CACHE_VERSION = 'pixelpar-v2';
+const CACHE_VERSION = 'pixelpar-v3';
 
 const FILES = [
   './',
@@ -33,12 +33,14 @@ self.addEventListener('activate', event => {
 // and quietly fetch a fresh copy for next time.
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const origin = new URL(req.url).origin;
+  const fontHost = origin === 'https://fonts.googleapis.com' || origin === 'https://fonts.gstatic.com';
+  if (req.method !== 'GET' || (origin !== self.location.origin && !fontHost)) return;
   event.respondWith(
     caches.open(CACHE_VERSION).then(async cache => {
       const cached = await cache.match(req, { ignoreSearch: true });
       const fresh = fetch(req)
-        .then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; })
+        .then(res => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; })
         .catch(() => null);
       if (cached) { event.waitUntil(fresh); return cached; }
       const res = await fresh;

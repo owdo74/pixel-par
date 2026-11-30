@@ -58,14 +58,14 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 **DAILY ROUND** is 18 brand new holes every day, the same for everyone. Each nine gets harder as it goes.
 Progress is saved after every shot, so if you're interrupted the button changes to **RESUME ROUND**.
 Your first finished round of the day is the official score. **SHARE** on the scorecard copies a grid of
-squares (⭐ ace, 🟨 under par, 🟩 par, 🟧 bogey, 🟥 worse). Pars for the first 316 days (to 10 Oct 2027) are stored in
+squares (⭐ ace, 🟨 under par, 🟩 par, 🟧 bogey, 🟥 worse). Pars for the first 100 days (to 8 Mar 2027) are stored in
 `ROUND_TABLE`, and later days are worked out when you press the button (about 1 second).
 
 ## Daily hole
 
 **DAILY HOLE** on the title screen is a new hole every day, the same for everyone on the same date
 (Daily #1 = 29 Nov 2026). Holes are generated from the day number, and par comes from a robot golfer
-that test-plays each hole. Pars for the first 1500 days are stored in `DAILY_TABLE` in `index.html`, so
+that test-plays each hole. Pars for the first 365 days are stored in `DAILY_TABLE` in `index.html`, so
 every phone gets exactly the same hole and par.
 
 - Your **first** finish of the day is your official score; replays only count as "best replay".
