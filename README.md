@@ -79,7 +79,8 @@ If you change the generator or the physics, regenerate `DAILY_TABLE` (instructio
 - **Coins:** 10 per hole, +15 for a birdie or better, +40 for a hole in one. Finishing PLAY ROUND gives +50 (+10 per shot under par), the Daily Round +50. Practice and daily replays earn nothing.
 - **Skill cards:** 4 cards at the end of PLAY ROUND or the Daily Round, 1 for the Daily Hole. Skills (Power, Aim, Control, Putting) go from level 1 to 10; each level costs cards plus coins (`CARD_NEED`, `LVL_COST`).
 - **Ball shop:** 12 balls, each with a perk (`BALLS`). Galaxy, Disco and Golden are unlocked by birdies, aces and a 30-day streak.
-- **Fair play:** skills and ball perks only work in PLAY ROUND and HOLE SELECT. The daily modes always use the plain physics and the Classic ball, so the daily pars stay correct.
+- **Boosters:** one-use items from the shop's BOOSTERS page (`BOOSTERS`). Brake (tap while rolling: stops the ball), Float (tap before a shot: rolls over water) and Shield (tap before a shot: safe from pits and whirlpools). Pick 2 to take; their buttons sit in the bottom-left corner during play. New players get one of each free.
+- **Fair play:** skills, ball perks and boosters only work in PLAY ROUND and HOLE SELECT. The daily modes always use the plain physics and the Classic ball, so the daily pars stay correct.
 - Saved on the device under `pixelpar.player.v1`.
 
 ## Controls

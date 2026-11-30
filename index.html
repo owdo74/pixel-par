@@ -198,7 +198,7 @@ const LEVELS = [
     "   #ssss....ssss#   ",
     "   #ssss....ssss#   ",
     "   #............#   ",
-    "   #............#   ",
+    "   #..V......V..#   ",
     "   #............#   ",
     "   #......S.....#   ",
     "   #............#   ",
@@ -248,7 +248,7 @@ const LEVELS = [
     "   #............#   ",
     "   #..o.....o...#   ",
     "   #............#   ",
-    "   #.....o......#   ",
+    "   #.....V......#   ",
     "   #............#   ",
     "   #..o......o..#   ",
     "   #............#   ",
@@ -487,7 +487,7 @@ const LEVELS = [
     "  #..............#  ",
     "  #ssss......ssss#  ",
     "  #..o........o..#  ",
-    "  #..............#  ",
+    "  #.......V......#  ",
     "  #iiiiiiiiiiiiii#  ",
     "  #..............#  ",
     "  #......S.......#  ",
@@ -920,7 +920,8 @@ function getRound(n) {
 // ------------------------------------------------------------
 let state = 'title';      // title | intro | play | sinking | sunk | card
 let lvl = 0, strokes = 0, scores = [], timer = 0, frame = 0;
-let grid = [], start, hole, bumpers = [], posts = [], portals = [];
+let grid = [], start, hole, bumpers = [], posts = [], portals = [], whirls = [];
+const WR = 11;   // whirlpool pull radius (px)
 let ball = { x: 0, y: 0, vx: 0, vy: 0, moving: false, shotX: 0, shotY: 0 };
 let aim = null, toast = null, particles = [], sunkLabel = '', lastWall = 0;
 let movers = [], lf = 0;   // moving obstacles + level-local frame counter
@@ -1019,12 +1020,22 @@ const BALLS = [
   { id: 'gold', name: 'GOLDEN', price: 0, unlock: 'streak', need: 30, perk: '+10% coins', more: 'Earn more from every hole', icon: 'coin' },
 ];
 const UNLOCK_TXT = { birdies: 'BIRDIES', aces: 'ACES', streak: 'DAY STREAK' };
+// One-use boosters: bought with coins, take 2 onto the course, tap the button during play
+const BOOSTERS = [
+  { id: 'brake', name: 'BRAKE', price: 40, perk: 'Stops the ball dead', how: 'Tap while the ball is rolling', col: '#e8463a', edge: '#a82a20' },
+  { id: 'float', name: 'FLOAT', price: 60, perk: 'Rolls over water', how: 'Tap before a shot', col: '#ff8a3d', edge: '#c4561a' },
+  { id: 'shield', name: 'SHIELD', price: 60, perk: 'Safe from pits and whirlpools', how: 'Tap before a shot', col: '#3fa7ff', edge: '#1d6fc0' },
+];
+const boostInfo = id => BOOSTERS.find(b => b.id === id);
 const PLAYER_KEY = 'pixelpar.player.v1';
-let player = { coins: 0, skills: {}, owned: ['classic'], ball: 'classic', stats: { birdies: 0, aces: 0, bestStreak: 0 } };
+let player = { coins: 0, skills: {}, owned: ['classic'], ball: 'classic', stats: { birdies: 0, aces: 0, bestStreak: 0 },
+  boost: { brake: 1, float: 1, shield: 1 }, kit: ['brake', 'float'] };   // a free one of each to try
 try { player = Object.assign(player, JSON.parse(localStorage.getItem(PLAYER_KEY) || '{}') || {}); } catch (e) {}
 for (const s of SKILLS) player.skills[s.k] = Object.assign({ lvl: 1, cards: 0 }, player.skills[s.k]);
 player.stats = Object.assign({ birdies: 0, aces: 0, bestStreak: 0 }, player.stats);
 player.stats.bestStreak = Math.max(player.stats.bestStreak, daily.streak || 0);
+player.boost = Object.assign({ brake: 0, float: 0, shield: 0 }, player.boost);
+player.kit = (player.kit || []).filter(id => boostInfo(id)).slice(0, 2);
 function savePlayer() { try { localStorage.setItem(PLAYER_KEY, JSON.stringify(player)); } catch (e) {} }
 const ballInfo = id => BALLS.find(b => b.id === id) || BALLS[0];
 function unlockProgress(b) { return b.unlock === 'birdies' ? player.stats.birdies : b.unlock === 'aces' ? player.stats.aces : player.stats.bestStreak; }
@@ -1095,6 +1106,37 @@ function levelUp(k) {
   savePlayer(); sfx('fanfare');
   uiMsg = { text: SKILLS.find(x => x.k === k).name + ' IS NOW LEVEL ' + s.lvl, t: 120 };
 }
+function buyBoost(b) {
+  if (player.coins < b.price) { uiMsg = { text: 'NEED ' + (b.price - player.coins) + ' MORE COINS', t: 120 }; return; }
+  player.coins -= b.price; player.boost[b.id]++;
+  savePlayer(); sfx('sink');
+  uiMsg = { text: b.name + ' x' + player.boost[b.id], t: 90 };
+}
+function toggleKit(id) {
+  const k = player.kit, i = k.indexOf(id);
+  if (i >= 0) k.splice(i, 1);
+  else { if (k.length >= 2) k.shift(); k.push(id); }
+  savePlayer();
+}
+// During play. armed = a before-the-shot booster waiting for the next putt; ball.boost = the one riding on this shot
+let armed = null;
+function useBoost(id) {
+  if (state !== 'play' && state !== 'intro') return;
+  state = 'play';
+  const b = boostInfo(id);
+  if (armed === id) { armed = null; return; }   // tap again to put it back
+  if (player.boost[id] <= 0) { toast = { text: 'NONE LEFT', t: 60 }; return; }
+  if (id === 'brake') {
+    if (!ball.moving) { toast = { text: 'TAP WHILE ROLLING', t: 60 }; return; }
+    player.boost.brake--; savePlayer();
+    for (let i = 0; i < 8; i++) particles.push({ x: ball.x, y: ball.y, vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, life: 14, col: '#ffffff', g: 0 });
+    sfx('thud'); toast = { text: 'BRAKE!', t: 50 };
+    stopBall(tileAt(ball.x, ball.y));
+    return;
+  }
+  if (ball.moving) { toast = { text: 'USE BEFORE A SHOT', t: 60 }; return; }
+  armed = id; sfx('warp'); toast = { text: b.name + ' READY', t: 60 };
+}
 function buyBall(b) {
   if (ownsBall(b)) { player.ball = b.id; savePlayer(); sfx('sink'); shopSel = null; return; }
   if (b.unlock) return;
@@ -1125,7 +1167,7 @@ function isSlope(t) { return t === '>' || t === '<' || t === '^' || t === 'v'; }
 function load(i) {
   const L = typeof i === 'object' ? i : LEVELS[i];
   const off = Math.floor((ROWS - L.map.length) / 2);
-  grid = []; bumpers = []; const tunnels = [];
+  grid = []; bumpers = []; whirls = []; const tunnels = [];
   for (let r = 0; r < ROWS; r++) {
     const row = (L.map[r - off] || '').padEnd(COLS, ' ').slice(0, COLS);
     const a = [];
@@ -1136,12 +1178,13 @@ function load(i) {
       else if (ch === 'H') { hole = { x: cx, y: cy }; ch = '.'; }
       else if (ch === 'o') { bumpers.push({ x: cx, y: cy, hit: 0 }); ch = '.'; }
       else if (ch === 'T') { tunnels.push({ x: cx, y: cy }); ch = '.'; }
+      else if (ch === 'V') { whirls.push({ x: cx, y: cy }); ch = '.'; }
       a.push(ch);
     }
     grid.push(a);
   }
   ball = { x: start.x, y: start.y, vx: 0, vy: 0, moving: false, shotX: start.x, shotY: start.y, size: R };
-  strokes = 0; aim = null; particles = []; toast = null; shotLog = [];
+  strokes = 0; aim = null; particles = []; toast = null; shotLog = []; armed = null; ball.boost = null;
   fx = effects(); floatUsed = false; holeCoins = 0;
   // Moving obstacles. Map coordinates are in tiles; rows get the same vertical offset as the map.
   movers = (L.movers || []).map(m => m.t === 'slide'
@@ -1417,13 +1460,23 @@ function stepBall() {
     }
   }
 
+  // Whirlpools: pull the ball in and swirl it round. Fast balls skim past; slow ones get swallowed.
+  if (ball.boost !== 'shield') for (const w of whirls) {
+    const wx = w.x - ball.x, wy = w.y - ball.y, d = Math.hypot(wx, wy);
+    if (d >= WR) continue;
+    if (d < 2.5 && sp < 2.2) { splash('whirl'); return; }
+    const k = 0.075 * (1 - d / WR) / Math.max(d, 0.5);
+    ball.vx += wx * k - wy * k * 0.45; ball.vy += wy * k + wx * k * 0.45;
+  }
+
   const t = tileAt(ball.x, ball.y);
-  if (t === 'w') { splash(); return; }
-  if (t === 'x') { splash(true); return; }
+  if (t === 'w' && ball.boost !== 'float') { splash(); return; }
+  if (t === 'x' && ball.boost !== 'shield') { splash(true); return; }
 
   // Surface friction
   let f = 0.982, dec = 0.006;
-  if (t === 's') { f = fx.sandF; dec = fx.sandDec; }
+  if (t === 'w' || t === 'x') { f = 0.95; dec = 0.012; }   // floating / shielded over a hazard
+  else if (t === 's') { f = fx.sandF; dec = fx.sandDec; }
   else if (t === 'r') { f = fx.roughF; dec = fx.roughDec; }
   else if (t === 'i') { f = fx.iceF; dec = fx.iceDec; }
   if (t === '>') ball.vx += fx.slope;
@@ -1445,11 +1498,15 @@ function stepBall() {
 
   // Stop
   const moved = Math.hypot(ball.x - ox, ball.y - oy);
-  if ((!isSlope(t) && s < 0.04) || (isSlope(t) && moved < 0.02)) {
-    ball.vx = ball.vy = 0; ball.moving = false;
-    if (strokes >= MAX_STROKES) {
-      scores[lvl] = MAX_STROKES; newHoleBest = false; sunkLabel = 'MAX SHOTS'; state = 'sunk'; timer = 110;
-    }
+  if ((!isSlope(t) && s < 0.04) || (isSlope(t) && moved < 0.02)) stopBall(t);
+}
+function stopBall(t) {
+  ball.vx = ball.vy = 0; ball.moving = false;
+  // a booster ball that comes to rest on water or a pit goes back to its spot, no penalty
+  if (t === 'w' || t === 'x') { ball.x = ball.shotX; ball.y = ball.shotY; toast = { text: 'WASHED BACK', t: 60 }; }
+  ball.boost = null;
+  if (strokes >= MAX_STROKES) {
+    scores[lvl] = MAX_STROKES; newHoleBest = false; sunkLabel = 'MAX SHOTS'; state = 'sunk'; timer = 110;
   }
 }
 
@@ -1457,21 +1514,26 @@ function shoot(nx, ny, pw) {
   ball.shotX = ball.x; ball.shotY = ball.y;
   const v = fx.maxv * pw;
   ball.vx = nx * v; ball.vy = ny * v; ball.moving = true;
+  ball.boost = null;
+  if (armed && perksOn() && player.boost[armed] > 0) { ball.boost = armed; player.boost[armed]--; savePlayer(); }
+  armed = null;
   strokes++; shotLog.push(1); saveProg();
   sfx('hit', pw);
 }
 
 // Water (or a pit when pit = true): back to where the shot was played from, +1 shot
+// pit: false = water, true = pit, 'whirl' = swallowed by a whirlpool
 function splash(pit = false) {
+  const whirl = pit === 'whirl';
   if (!botting) for (let i = 0; i < 14; i++) particles.push({
     x: ball.x, y: ball.y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.8 - 0.4,
-    life: 26 + Math.random() * 10, col: pit ? (Math.random() < 0.5 ? '#6b4a2b' : '#3a2a1a') : (Math.random() < 0.5 ? C.waterHi : C.white), g: 0.09
+    life: 26 + Math.random() * 10, col: pit && !whirl ? (Math.random() < 0.5 ? '#6b4a2b' : '#3a2a1a') : (Math.random() < 0.5 ? C.waterHi : C.white), g: 0.09
   });
-  sfx(pit ? 'thud' : 'splash');
-  ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false; ball.lock = -1;
+  sfx(pit && !whirl ? 'thud' : 'splash');
+  ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false; ball.lock = -1; ball.boost = null;
   if (!pit && fx.freeSplash && !floatUsed) { floatUsed = true; toast = { text: 'IT FLOATS! FREE', t: 70 }; return; }
   strokes++; shotLog.push(2); saveProg();
-  toast = { text: pit ? 'DROPPED! +1' : 'SPLASH! +1', t: 70 };
+  toast = { text: whirl ? 'SUCKED IN! +1' : pit ? 'DROPPED! +1' : 'SPLASH! +1', t: 70 };
 }
 let floatUsed = false;
 
@@ -1573,6 +1635,7 @@ addEventListener('keydown', e => {
     else if (state === 'play' || state === 'intro') { pausedFrom = state; aim = null; state = 'pause'; }
     else if (state === 'select' || state === 'daily' || state === 'dcard') goTitle();
     else if (state === 'shop' && shopSel !== null) shopSel = null;
+    else if (state === 'boost') state = 'shop';
     else if (state === 'shop' || state === 'golfer') state = menuFrom;
     else if (state === 'reward') rewardNext();
   }
@@ -1590,7 +1653,7 @@ function update() {
   if (state === 'daily' || state === 'dcard') { if (shareMsg && --shareMsg.t <= 0) shareMsg = null; return; }
   if (uiMsg && --uiMsg.t <= 0) uiMsg = null;
   if (state === 'reward') { reward.t++; if (reward.t % 40 === 20 && reward.t < 40 * reward.cards.length + 20) sfx('blip'); return; }
-  if (state === 'shop' || state === 'golfer') return;
+  if (state === 'shop' || state === 'golfer' || state === 'boost') return;
   // rolling trails for the fancy balls
   if (ball.moving && state === 'play' && fx.look !== 'classic' && (frame & 1)) {
     const tr = { disco: () => ['#ffffff', '#ff5af0', '#3fa7ff', '#ffe066'][(frame >> 1) & 3], snow: () => '#e8f7ff', fire: () => (frame & 2) ? '#ffd23f' : '#ff8a3d', galaxy: () => '#c9b6ff' }[fx.look];
@@ -1763,6 +1826,41 @@ function drawPortals() {
     ctx.fillStyle = '#c9b6ff';
     for (let k = 0; k < 3; k++) { const b = a + k * 2.09; ctx.fillRect(Math.round(p.x + Math.cos(b) * 3.6), Math.round(y + Math.sin(b) * 3.6), 1, 1); }
   }
+}
+// Whirlpools: a spinning pool of water with a dark middle
+function drawWhirls() {
+  for (const w of whirls) {
+    const x = w.x, y = w.y + OY;
+    disc(x, y, 8, C.waterHi); disc(x, y, 7, C.water);
+    ctx.fillStyle = C.waterHi;
+    for (let arm = 0; arm < 3; arm++) for (let k = 0; k < 7; k++) {
+      const rr = 1.5 + k * 0.8, a = -frame / 12 + arm * 2.09 + k * 0.55;
+      ctx.fillRect(Math.round(x + Math.cos(a) * rr), Math.round(y + Math.sin(a) * rr), 1, 1);
+    }
+    disc(x, y, 1.6, '#0b2440');
+  }
+}
+// Booster buttons in the bottom corner (Play Round and Hole Select only)
+function drawBoostBar() {
+  if (!perksOn() || (state !== 'play' && state !== 'intro')) return;
+  player.kit.forEach((id, i) => {
+    const b = boostInfo(id), x = 4 + i * 26, y = H - 24, n = player.boost[id];
+    const on = armed === id || (ball.boost === id && ball.moving);
+    buttons.push({ x, y, w: 22, h: 22, act: () => useBoost(id) });
+    circle(x + 11, y + 12, 10, 'rgba(0,0,0,0.3)');
+    circle(x + 11, y + 11, 10, n > 0 ? b.edge : '#5b6770');
+    circle(x + 11, y + 10, 9, n > 0 ? b.col : '#8a99a3');
+    if (on) { ctx.strokeStyle = (frame >> 3) & 1 ? '#ffe066' : '#ffffff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x + 11, y + 10.5, 10.5, 0, Math.PI * 2); ctx.stroke(); }
+    icon(id, x + 11, y + 10, 1);
+    circle(x + 19, y + 18, 4.5, '#13400f'); utext(String(n), x + 19, y + 20.5, '#ffe066', 6.5);
+  });
+}
+// A glow round the ball while a booster is armed or working
+function drawBoostAura() {
+  const id = ball.boost && ball.moving ? ball.boost : armed;
+  if (!id || state === 'sinking' || state === 'sunk') return;
+  ctx.strokeStyle = boostInfo(id).col; ctx.lineWidth = 1; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(frame / 5);
+  ctx.beginPath(); ctx.arc(ball.x, ball.y + OY, 4.5, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
 }
 function drawPosts() {
   for (const p of posts) {
@@ -1940,6 +2038,12 @@ function icon(kind, x, y, s = 1) {
     case 'ice': ctx.strokeStyle = '#c4ecf7'; ctx.lineWidth = 1.2; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4.5, Math.sin(a) * 4.5); ctx.lineTo(-Math.cos(a) * 4.5, -Math.sin(a) * 4.5); ctx.stroke(); } break;
     case 'water': p([[0, -5], [3.5, 1], [0, 4.5], [-3.5, 1]], '#3fa7ff'); circle(0, 1.2, 3.4, '#3fa7ff'); circle(-1, 0, 1, '#bfe3ff'); break;
     case 'coin': coin(0, 0, 4); break;
+    case 'brake': { ctx.fillStyle = '#fff'; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; ctx.lineTo(Math.cos(a) * 5, Math.sin(a) * 5); } ctx.fill();
+      ctx.fillStyle = '#e8463a'; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; ctx.lineTo(Math.cos(a) * 4, Math.sin(a) * 4); } ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-2.6, -0.7, 5.2, 1.4); break; }
+    case 'float': circle(0, 0, 4.6, '#fff'); circle(0, 0, 2.2, '#ff8a3d');
+      ctx.strokeStyle = '#e8463a'; ctx.lineWidth = 2.2; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(0, 0, 3.4, k * Math.PI / 2 + 0.35, k * Math.PI / 2 + 1.0); ctx.stroke(); } break;
+    case 'shield': p([[0, -5], [4.2, -3.4], [3.6, 1.6], [0, 5], [-3.6, 1.6], [-4.2, -3.4]], '#fff'); p([[0, -3.6], [2.9, -2.4], [2.4, 1.1], [0, 3.6], [-2.4, 1.1], [-2.9, -2.4]], '#3fa7ff'); break;
   }
   ctx.restore();
 }
@@ -1962,9 +2066,34 @@ function drawShop() {
     else if (b.unlock) utext(Math.min(unlockProgress(b), b.need) + '/' + b.need + ' ' + UNLOCK_TXT[b.unlock], x + 23, y + 39, '#9775fa', 5.8);
     else { coin(x + 12, y + 36.5, 2.8); utext(String(b.price), x + 31, y + 39, player.coins >= b.price ? '#1d5c18' : '#c0392b', 7.6); }
   });
-  if (shopSel === null) ubutton(40, 238, 80, 13, 'BACK', () => { state = menuFrom; }, '#2fbf71', '#1c8a4f', 9);
+  if (shopSel === null) {
+    ubutton(8, 238, 70, 13, 'BOOSTERS', () => { state = 'boost'; uiMsg = null; }, '#ff8a3d', '#c4561a', 9);
+    ubutton(82, 238, 70, 13, 'BACK', () => { state = menuFrom; }, '#2fbf71', '#1c8a4f', 9);
+  }
   else drawBallDetail(BALLS[shopSel]);
   if (uiMsg) { rrect(10, 222, W - 20, 13, 6.5, '#13400f'); utext(uiMsg.text, W / 2, 231, '#ffe066', 7.4); }
+}
+// ---- Boosters: buy them, and pick the 2 you take onto the course ----
+function drawBoosters() {
+  menuBg('BOOSTERS');
+  utext('One use each. Pick 2 to take on the course.', W / 2, 38, '#ffffff', 6.4, 'center', 600, '#1d5c18', 1.6);
+  BOOSTERS.forEach((b, i) => {
+    const y = 46 + i * 58, inKit = player.kit.includes(b.id);
+    rrect(8, y + 2, W - 16, 54, 8, 'rgba(0,0,0,0.2)'); rrect(8, y, W - 16, 54, 8, inKit ? '#fff7d1' : '#ffffff');
+    if (inKit) { ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(9, y + 1, W - 18, 52, 7); ctx.stroke(); }
+    circle(26, y + 18, 11, b.edge); circle(26, y + 17, 10, b.col); icon(b.id, 26, y + 17, 1.3);
+    utext(b.name, 42, y + 13, '#17321d', 9.5, 'left');
+    utext('x' + player.boost[b.id], W - 14, y + 13, '#1d5c18', 9.5, 'right');
+    utext(b.perk, 42, y + 23, '#17321d', 6.6, 'left', 600);
+    utext(b.how, 42, y + 31, '#587262', 6, 'left', 500);
+    const afford = player.coins >= b.price;
+    ubutton(14, y + 37, 66, 12, '', () => buyBoost(b), afford ? '#ff8a3d' : '#b7c4cc', afford ? '#c4561a' : '#8a99a3');
+    coin(27, y + 43, 2.8); utext('BUY  ' + b.price, 52, y + 46, '#fff', 8, 'center', 700, C.ink, 1.4);
+    ubutton(84, y + 37, 62, 12, inKit ? 'TAKING' : 'TAKE', () => toggleKit(b.id), inKit ? '#2fbf71' : '#3fa7ff', inKit ? '#1c8a4f' : '#1d6fc0', 8);
+  });
+  if (uiMsg) { rrect(10, 220, W - 20, 13, 6.5, '#13400f'); utext(uiMsg.text, W / 2, 229, '#ffe066', 7.4); }
+  else utext('Work in Play Round and Hole Select', W / 2, 229, '#ffffff', 6.4, 'center', 600, '#1d5c18', 1.6);
+  ubutton(40, 238, 80, 13, 'BACK', () => { state = 'shop'; uiMsg = null; }, '#2fbf71', '#1c8a4f', 9);
 }
 function drawBallDetail(b) {
   ctx.fillStyle = 'rgba(13,20,24,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -2097,7 +2226,7 @@ function drawHUD() {
 // 20x30 mini-map of each hole (one pixel per tile) for the select screen
 const THUMB_COL = { '#': C.wall, '.': C.grassA, 'S': C.white, 'H': '#000000', 's': C.sand, 'w': C.water,
   'i': C.ice, '>': C.slope, '<': C.slope, '^': C.slope, 'v': C.slope, 'o': C.bumper,
-  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
+  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'V': '#1b6fc0', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
 const THUMBS = LEVELS.map(L => {
   const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS;
   const g = c.getContext('2d'), off = Math.floor((ROWS - L.map.length) / 2);
@@ -2419,10 +2548,11 @@ function draw() {
   if (state === 'select') { drawSelect(); return; }
   if (state === 'daily') { drawDaily(); return; }
   if (state === 'shop') { drawShop(); return; }
+  if (state === 'boost') { drawBoosters(); return; }
   if (state === 'golfer') { drawGolfer(); return; }
   if (state === 'reward') { drawReward(); return; }
 
-  drawCourse(); drawTee(); drawPortals(); drawHole(); drawPosts(); drawBumpers(); drawMovers(); drawAim(); drawBall(); drawParticles(); drawHUD();
+  drawCourse(); drawTee(); drawPortals(); drawWhirls(); drawHole(); drawPosts(); drawBumpers(); drawMovers(); drawAim(); drawBoostAura(); drawBall(); drawParticles(); drawHUD(); drawBoostBar();
 
   const L = cur();
   if (state === 'intro') {
