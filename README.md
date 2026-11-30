@@ -74,6 +74,14 @@ every phone gets exactly the same hole and par.
 
 If you change the generator or the physics, regenerate `DAILY_TABLE` (instructions are next to it) and bump `DAILY_KEY`.
 
+## Coins, skills and balls
+
+- **Coins:** 10 per hole, +15 for a birdie or better, +40 for a hole in one. Finishing PLAY ROUND gives +50 (+10 per shot under par), the Daily Round +50. Practice and daily replays earn nothing.
+- **Skill cards:** 4 cards at the end of PLAY ROUND or the Daily Round, 1 for the Daily Hole. Skills (Power, Aim, Control, Putting) go from level 1 to 10; each level costs cards plus coins (`CARD_NEED`, `LVL_COST`).
+- **Ball shop:** 12 balls, each with a perk (`BALLS`). Galaxy, Disco and Golden are unlocked by birdies, aces and a 30-day streak.
+- **Fair play:** skills and ball perks only work in PLAY ROUND and HOLE SELECT. The daily modes always use the plain physics and the Classic ball, so the daily pars stay correct.
+- Saved on the device under `pixelpar.player.v1`.
+
 ## Controls
 
 - Press anywhere, pull back, release to putt (further pull = more power).

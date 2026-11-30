@@ -819,7 +819,10 @@ function recordDaily(s, sunk = true) {
   saveDaily();
 }
 function bumpStreak(n) {
-  if (n > daily.last) { daily.streak = daily.last === n - 1 ? daily.streak + 1 : 1; daily.last = n; }
+  if (n > daily.last) {
+    daily.streak = daily.last === n - 1 ? daily.streak + 1 : 1; daily.last = n;
+    if (daily.streak > player.stats.bestStreak) { player.stats.bestStreak = daily.streak; savePlayer(); }
+  }
   for (const o of [daily.days, daily.rounds]) for (const key of Object.keys(o)) if (+key < n - 60) delete o[key];   // keep ~2 months
 }
 // Daily Round progress is saved after every shot, so a round can be resumed after an interruption.
@@ -835,6 +838,121 @@ function recordRound(total) {
   daily.prog = null;
   saveDaily();
 }
+
+// ------------------------------------------------------------
+//  Progression: coins, skill cards, balls.
+//  Skills and ball perks only work in PLAY ROUND and HOLE SELECT; the daily modes stay pure skill.
+// ------------------------------------------------------------
+const SKILLS = [
+  { k: 'power', name: 'POWER', desc: 'Harder maximum shot', col: '#ff8a3d' },
+  { k: 'aim', name: 'AIM', desc: 'Longer guide that shows bounces', col: '#ff5a5f' },
+  { k: 'control', name: 'CONTROL', desc: 'Less pushed by sand, slopes, ice', col: '#3fa7ff' },
+  { k: 'putting', name: 'PUTTING', desc: 'Cup catches faster putts', col: '#2fbf71' },
+];
+const MAX_LVL = 10;
+const CARD_NEED = [0, 2, 4, 6, 8, 12, 16, 22, 30, 40];             // cards to go from level i to i+1
+const LVL_COST = [0, 50, 100, 150, 250, 400, 600, 800, 1100, 1500];  // coins to go from level i to i+1
+const BALLS = [
+  { id: 'classic', name: 'CLASSIC', price: 0, perk: 'No perk', more: 'The trusty white ball', icon: null },
+  { id: 'beach', name: 'BEACH BALL', price: 600, perk: 'Bouncier off walls', more: 'Keeps more speed after a bounce', icon: 'bounce' },
+  { id: 'iron', name: 'IRON', price: 900, perk: 'Slopes barely push it', more: 'Moving blocks shove it less too', icon: 'weight' },
+  { id: 'desert', name: 'DESERT', price: 900, perk: 'Sand slows it less', more: 'Rolls through bunkers', icon: 'sand' },
+  { id: 'penguin', name: 'PENGUIN', price: 900, perk: 'Grips better on ice', more: 'Stops sooner on icy patches', icon: 'ice' },
+  { id: 'magnet', name: 'MAGNET', price: 1500, perk: 'Stronger pull into the cup', more: 'Putts that pass close curl in', icon: 'cup' },
+  { id: 'fire', name: 'FIREBALL', price: 2000, perk: '+1 Power', more: 'Adds a level to your Power', icon: 'power' },
+  { id: 'galaxy', name: 'GALAXY', price: 0, unlock: 'birdies', need: 10, perk: '+1 Aim', more: 'Adds a level to your Aim', icon: 'aim' },
+  { id: 'melon', name: 'WATERMELON', price: 1200, perk: 'Floats once per hole', more: 'First splash on a hole is free', icon: 'water' },
+  { id: 'disco', name: 'DISCO', price: 0, unlock: 'aces', need: 3, perk: 'Sparkles as it rolls', more: 'Just for show', icon: null },
+  { id: 'snow', name: 'SNOWBALL', price: 700, perk: 'Leaves a frosty trail', more: 'Just for show', icon: null },
+  { id: 'gold', name: 'GOLDEN', price: 0, unlock: 'streak', need: 30, perk: '+10% coins', more: 'Earn more from every hole', icon: 'coin' },
+];
+const UNLOCK_TXT = { birdies: 'BIRDIES', aces: 'ACES', streak: 'DAY STREAK' };
+const PLAYER_KEY = 'pixelpar.player.v1';
+let player = { coins: 0, skills: {}, owned: ['classic'], ball: 'classic', stats: { birdies: 0, aces: 0, bestStreak: 0 } };
+try { player = Object.assign(player, JSON.parse(localStorage.getItem(PLAYER_KEY) || '{}') || {}); } catch (e) {}
+for (const s of SKILLS) player.skills[s.k] = Object.assign({ lvl: 1, cards: 0 }, player.skills[s.k]);
+player.stats = Object.assign({ birdies: 0, aces: 0, bestStreak: 0 }, player.stats);
+player.stats.bestStreak = Math.max(player.stats.bestStreak, daily.streak || 0);
+function savePlayer() { try { localStorage.setItem(PLAYER_KEY, JSON.stringify(player)); } catch (e) {} }
+const ballInfo = id => BALLS.find(b => b.id === id) || BALLS[0];
+function unlockProgress(b) { return b.unlock === 'birdies' ? player.stats.birdies : b.unlock === 'aces' ? player.stats.aces : player.stats.bestStreak; }
+function ownsBall(b) { return player.owned.includes(b.id) || (b.unlock && unlockProgress(b) >= b.need); }
+function canLevel(k) { const s = player.skills[k]; return s.lvl < MAX_LVL && s.cards >= CARD_NEED[s.lvl]; }
+function skillReady() { return SKILLS.some(s => canLevel(s.k) && player.coins >= LVL_COST[player.skills[s.k].lvl]); }
+
+// Do skills and ball perks apply right now?
+function perksOn() { return !botting && (mode === 'round' || mode === 'practice'); }
+// Does this play earn coins, cards and unlock progress? (not practice, not daily replays)
+function earning() { return !botting && (mode === 'round' || ((mode === 'daily' || mode === 'dround') && !dailyReplay)); }
+
+// The physics numbers for the current hole. Without perks these are exactly the plain game's values.
+let fx = null;
+function effects() {
+  const e = { look: 'classic', maxv: MAXV, aim: 1, rest: 1.75, slope: SLOPE, sandF: 0.90, sandDec: 0.02, iceF: 0.997, iceDec: 0.001,
+    sinkV: 1.8, pullR: 3, pullV: 1.2, pullK: 0.05, moverK: 1, freeSplash: false, coinK: 1 };
+  if (!perksOn()) return e;
+  const b = player.ball, lv = k => player.skills[k].lvl;
+  const power = lv('power') + (b === 'fire' ? 1 : 0), ctrl = (lv('control') - 1) * 0.05, putt = lv('putting') - 1;
+  const cap = v => Math.min(0.85, v);
+  const kSlope = cap(ctrl + (b === 'iron' ? 0.6 : 0)), kSand = cap(ctrl + (b === 'desert' ? 0.5 : 0)), kIce = cap(ctrl + (b === 'penguin' ? 0.5 : 0));
+  e.look = b;
+  e.maxv = MAXV * (1 + 0.03 * (power - 1));
+  e.aim = lv('aim') + (b === 'galaxy' ? 1 : 0);
+  if (b === 'beach') e.rest = 1.9;
+  e.slope = SLOPE * (1 - kSlope);
+  e.sandF = 0.90 + 0.082 * kSand; e.sandDec = 0.02 - 0.014 * kSand;
+  e.iceF = 0.997 - 0.015 * kIce; e.iceDec = 0.001 + 0.005 * kIce;
+  e.sinkV = 1.8 + 0.1 * putt;
+  if (b === 'magnet') { e.pullR = 6; e.pullV = 1.8; e.pullK = 0.09; }
+  if (b === 'iron') e.moverK = 0.6;
+  e.freeSplash = b === 'melon';
+  if (b === 'gold') e.coinK = 1.1;
+  return e;
+}
+
+// Coins for a hole: 10 for finishing, +15 birdie or better, +40 hole in one
+let holeCoins = 0, roundCoins = 0, roundBirdies = 0, pendingReward = null, reward = null;
+function awardHole(s, par) {
+  holeCoins = 0;
+  if (!earning()) return;
+  holeCoins = Math.round((10 + (s < par ? 15 : 0) + (s === 1 ? 40 : 0)) * fx.coinK);
+  player.coins += holeCoins; roundCoins += holeCoins;
+  if (s < par) { player.stats.birdies++; roundBirdies++; }
+  if (s === 1) player.stats.aces++;
+  savePlayer();
+}
+// Hand out skill cards (n cards, each worth 1-3) and a coin bonus, then build the reward screen
+function giveReward(title, sub, bonus, nCards, next) {
+  bonus = Math.round(bonus * fx.coinK);
+  player.coins += bonus;
+  const cards = [];
+  for (let i = 0; i < nCards; i++) {
+    const s = SKILLS[Math.floor(Math.random() * SKILLS.length)].k, n = 1 + Math.floor(Math.random() * 3);
+    player.skills[s].cards += n; cards.push({ k: s, n });
+  }
+  savePlayer();
+  return { title, sub, holes: roundCoins, bonus, cards, t: 0, next };
+}
+function levelUp(k) {
+  const s = player.skills[k];
+  if (!canLevel(k)) return;
+  const cost = LVL_COST[s.lvl];
+  if (player.coins < cost) { uiMsg = { text: 'NEED ' + (cost - player.coins) + ' MORE COINS', t: 120 }; return; }
+  player.coins -= cost; s.cards -= CARD_NEED[s.lvl]; s.lvl++;
+  savePlayer(); sfx('fanfare');
+  uiMsg = { text: SKILLS.find(x => x.k === k).name + ' IS NOW LEVEL ' + s.lvl, t: 120 };
+}
+function buyBall(b) {
+  if (ownsBall(b)) { player.ball = b.id; savePlayer(); sfx('sink'); shopSel = null; return; }
+  if (b.unlock) return;
+  if (player.coins < b.price) { uiMsg = { text: 'NEED ' + (b.price - player.coins) + ' MORE COINS', t: 120 }; return; }
+  player.coins -= b.price; player.owned.push(b.id); player.ball = b.id;
+  savePlayer(); sfx('fanfare');
+  uiMsg = { text: b.name + ' IS YOURS!', t: 120 };
+}
+let uiMsg = null, shopSel = null, menuFrom = 'title';
+function openMenu(st) { menuFrom = state; state = st; shopSel = null; uiMsg = null; }
+
 let pausedFrom = 'play';
 let buttons = [];           // clickable areas, rebuilt every frame by draw()
 function button(x, y, w, h, label, act, sc = 1, col = C.white) {
@@ -870,6 +988,7 @@ function load(i) {
   }
   ball = { x: start.x, y: start.y, vx: 0, vy: 0, moving: false, shotX: start.x, shotY: start.y, size: R };
   strokes = 0; aim = null; particles = []; toast = null; shotLog = [];
+  fx = effects(); floatUsed = false; holeCoins = 0;
   // Moving obstacles. Map coordinates are in tiles; rows get the same vertical offset as the map.
   movers = (L.movers || []).map(m => m.t === 'slide'
     ? { t: 'slide', x0: m.c * TS, y0: (m.r + off) * TS, w: m.w * TS, h: m.h * TS,
@@ -901,6 +1020,7 @@ function updateMovers(init) {
 // Push the ball out along normal (nx, ny) and bounce it off a surface moving at (mvx, mvy).
 function moverHit(nx, ny, pen, mvx, mvy) {
   ball.x += nx * pen; ball.y += ny * pen;
+  mvx *= fx.moverK; mvy *= fx.moverK;
   const rvx = ball.vx - mvx, rvy = ball.vy - mvy, vn = rvx * nx + rvy * ny;
   if (vn < 0) {
     ball.vx -= 1.75 * vn * nx; ball.vy -= 1.75 * vn * ny;
@@ -957,7 +1077,8 @@ function collideMovers() {
   }
 }
 
-function startGame() { mode = 'round'; course = LEVELS; lvl = 0; scores = []; load(0); state = 'intro'; timer = 100; }
+function resetEarned() { roundCoins = 0; roundBirdies = 0; pendingReward = null; }
+function startGame() { mode = 'round'; course = LEVELS; lvl = 0; scores = []; resetEarned(); load(0); state = 'intro'; timer = 100; }
 function startPractice(i) { mode = 'practice'; course = LEVELS; lvl = i; scores = []; load(i); state = 'intro'; timer = 70; }
 
 // Daily Round. fresh = start a new (replay) attempt instead of resuming / showing today's card.
@@ -967,7 +1088,7 @@ function startDailyRound(fresh = false) {
   const n = todayNumber();
   if (!roundMemo[n] && !roundCached(n)) { buildFresh = fresh; state = 'building'; timer = 3; return; }   // slow path
   course = roundMemo[n] || (roundMemo[n] = getRound(n));
-  mode = 'dround'; dailyNo = n; aim = null; shareMsg = null;
+  mode = 'dround'; dailyNo = n; aim = null; shareMsg = null; resetEarned();
   const p = daily.prog && daily.prog.n === n ? daily.prog : null;
   dailyReplay = !!daily.rounds[n];
   if (fresh || (!p && !dailyReplay)) {
@@ -982,10 +1103,16 @@ function startDailyRound(fresh = false) {
   state = 'intro'; timer = 100;
 }
 function finishDailyRound() {
-  recordRound(scores.reduce((a, b) => a + b, 0));
+  const total = scores.reduce((a, b) => a + b, 0), first = !daily.rounds[dailyNo];
+  recordRound(total);
   aim = null; shareMsg = null; state = 'dcard'; sfx('fanfare');
+  if (first && !dailyReplay) {
+    reward = giveReward('ROUND COMPLETE', 'DAILY ROUND #' + dailyNo + '  ' + total + ' (' + toPar(total - coursePar()) + ')', 50, 4, 'dcard');
+    state = 'reward';
+  }
 }
 function startDaily() {
+  resetEarned();
   mode = 'daily'; dailyNo = todayNumber(); dailyLvl = getDaily(dailyNo); dailyReplay = !!daily.days[dailyNo];
   lvl = 0; scores = []; load(dailyLvl); state = 'intro'; timer = 90;
 }
@@ -995,7 +1122,13 @@ function nextHole() {
   if (mode === 'practice') { aim = null; state = 'select'; return; }
   if (mode === 'daily') {
     if (!daily.days[dailyNo]) recordDaily(MAX_STROKES, false);   // ran out of shots: still counts as today's go
-    aim = null; shareMsg = null; state = 'daily'; sfx('fanfare'); return;
+    aim = null; shareMsg = null; state = 'daily'; sfx('fanfare');
+    if (!dailyReplay && daily.days[dailyNo].sunk !== false) {
+      const s = daily.days[dailyNo].first;
+      reward = giveReward('DAILY HOLE DONE', 'DAILY #' + dailyNo + '  ' + s + (s === 1 ? ' SHOT' : ' SHOTS') + ' (' + toPar(s - dailyLvl.par) + ')', 0, 1, 'daily');
+      state = 'reward';
+    }
+    return;
   }
   lvl++;
   if (mode === 'dround') {
@@ -1010,6 +1143,7 @@ function nextHole() {
       best = tot;
       try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
     }
+    pendingReward = giveReward('ROUND COMPLETE', 'PLAY ROUND  ' + (tot + TOTAL_PAR) + ' (' + toPar(tot) + ')', 50 + Math.max(0, -tot) * 10, 4, 'title');
     sfx('fanfare');
   } else { load(lvl); state = 'intro'; timer = 100; }
 }
@@ -1035,7 +1169,7 @@ function wallHit(nx, ny, pen) {
   ball.x += nx * pen; ball.y += ny * pen;
   const vn = ball.vx * nx + ball.vy * ny;
   if (vn < 0) {
-    ball.vx -= 1.75 * vn * nx; ball.vy -= 1.75 * vn * ny;
+    ball.vx -= fx.rest * vn * nx; ball.vy -= fx.rest * vn * ny;
     if (-vn > 0.35 && frame - lastWall > 4) { lastWall = frame; sfx('wall', Math.min(1, -vn / 3)); }
   }
 }
@@ -1095,7 +1229,7 @@ function collideBumpers() {
       if (vn < 0) {
         ball.vx -= 2 * vn * nx; ball.vy -= 2 * vn * ny;
         const s = Math.hypot(ball.vx, ball.vy) || 1;
-        const ns = Math.min(MAXV, Math.max(s * 1.15, 1.6));
+        const ns = Math.min(fx.maxv, Math.max(s * 1.15, 1.6));
         ball.vx *= ns / s; ball.vy *= ns / s;
         bp.hit = 10; sfx('bump');
       }
@@ -1119,12 +1253,12 @@ function stepBall() {
 
   // Surface friction
   let f = 0.982, dec = 0.006;
-  if (t === 's') { f = 0.90; dec = 0.02; }
-  else if (t === 'i') { f = 0.997; dec = 0.001; }
-  if (t === '>') ball.vx += SLOPE;
-  else if (t === '<') ball.vx -= SLOPE;
-  else if (t === 'v') ball.vy += SLOPE;
-  else if (t === '^') ball.vy -= SLOPE;
+  if (t === 's') { f = fx.sandF; dec = fx.sandDec; }
+  else if (t === 'i') { f = fx.iceF; dec = fx.iceDec; }
+  if (t === '>') ball.vx += fx.slope;
+  else if (t === '<') ball.vx -= fx.slope;
+  else if (t === 'v') ball.vy += fx.slope;
+  else if (t === '^') ball.vy -= fx.slope;
   ball.vx *= f; ball.vy *= f;
   let s = Math.hypot(ball.vx, ball.vy);
   if (s > 0) { const ns = Math.max(0, s - dec); ball.vx *= ns / s; ball.vy *= ns / s; s = ns; }
@@ -1132,10 +1266,10 @@ function stepBall() {
   // Cup
   const dx = hole.x - ball.x, dy = hole.y - ball.y, dist = Math.hypot(dx, dy);
   if (dist < HOLE_R) {
-    if (s < 1.8) { sink(); return; }
+    if (s < fx.sinkV) { sink(); return; }
     ball.vx += dx * 0.06; ball.vy += dy * 0.06;   // lip: fast balls get tugged but roll over
-  } else if (dist < HOLE_R + 3 && s < 1.2) {
-    ball.vx += dx / dist * 0.05; ball.vy += dy / dist * 0.05;
+  } else if (dist < HOLE_R + fx.pullR && s < fx.pullV) {
+    ball.vx += dx / dist * fx.pullK; ball.vy += dy / dist * fx.pullK;
   }
 
   // Stop
@@ -1150,7 +1284,7 @@ function stepBall() {
 
 function shoot(nx, ny, pw) {
   ball.shotX = ball.x; ball.shotY = ball.y;
-  const v = MAXV * pw;
+  const v = fx.maxv * pw;
   ball.vx = nx * v; ball.vy = ny * v; ball.moving = true;
   strokes++; shotLog.push(1); saveProg();
   sfx('hit', pw);
@@ -1162,16 +1296,19 @@ function splash() {
     life: 26 + Math.random() * 10, col: Math.random() < 0.5 ? C.waterHi : C.white, g: 0.09
   });
   sfx('splash');
-  strokes++; shotLog.push(2); saveProg();
   ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false;
+  if (fx.freeSplash && !floatUsed) { floatUsed = true; toast = { text: 'IT FLOATS! FREE', t: 70 }; return; }
+  strokes++; shotLog.push(2); saveProg();
   toast = { text: 'SPLASH! +1', t: 70 };
 }
+let floatUsed = false;
 
 function sink() {
   ball.moving = false; ball.vx = ball.vy = 0;
   scores[lvl] = strokes;
   sunkLabel = scoreLabel(strokes, cur().par);
   recordHole(strokes);
+  awardHole(strokes, cur().par);
   state = 'sinking'; timer = 16;
   sfx('sink');
   if (strokes - cur().par < 0 || strokes === 1) {
@@ -1233,7 +1370,13 @@ addEventListener('pointerdown', e => {
   for (const b of buttons) {
     if (p.x >= b.x - 1 && p.x < b.x + b.w + 1 && p.y >= b.y - 1 && p.y < b.y + b.h + 1) { sfx('blip'); b.act(); return; }
   }
-  if (state === 'card') { sfx('blip'); goTitle(); return; }
+  if (state === 'card') {
+    sfx('blip');
+    if (pendingReward) { reward = pendingReward; pendingReward = null; state = 'reward'; } else goTitle();
+    return;
+  }
+  if (state === 'reward') { reward.t = Math.max(reward.t, 400); return; }   // tap: turn all the cards over
+  if (state === 'shop' && shopSel !== null) { shopSel = null; return; }   // tap outside the ball popup closes it
   if (state === 'sunk') { timer = Math.min(timer, 1); return; }
   if ((state === 'play' || state === 'intro') && !ball.moving && p.y >= OY) {
     state = 'play';
@@ -1256,6 +1399,9 @@ addEventListener('keydown', e => {
     if (state === 'pause') state = pausedFrom;
     else if (state === 'play' || state === 'intro') { pausedFrom = state; aim = null; state = 'pause'; }
     else if (state === 'select' || state === 'daily' || state === 'dcard') goTitle();
+    else if (state === 'shop' && shopSel !== null) shopSel = null;
+    else if (state === 'shop' || state === 'golfer') state = menuFrom;
+    else if (state === 'reward') rewardNext();
   }
 });
 addEventListener('contextmenu', e => e.preventDefault());
@@ -1269,6 +1415,14 @@ function update() {
   if (state === 'pause' || state === 'select') return;   // frozen
   if (state === 'building') { if (--timer <= 0) { roundMemo[todayNumber()] = getRound(todayNumber()); startDailyRound(buildFresh); } return; }
   if (state === 'daily' || state === 'dcard') { if (shareMsg && --shareMsg.t <= 0) shareMsg = null; return; }
+  if (uiMsg && --uiMsg.t <= 0) uiMsg = null;
+  if (state === 'reward') { reward.t++; if (reward.t % 40 === 20 && reward.t < 40 * reward.cards.length + 20) sfx('blip'); return; }
+  if (state === 'shop' || state === 'golfer') return;
+  // rolling trails for the fancy balls
+  if (ball.moving && state === 'play' && fx.look !== 'classic' && (frame & 1)) {
+    const tr = { disco: () => ['#ffffff', '#ff5af0', '#3fa7ff', '#ffe066'][(frame >> 1) & 3], snow: () => '#e8f7ff', fire: () => (frame & 2) ? '#ffd23f' : '#ff8a3d', galaxy: () => '#c9b6ff' }[fx.look];
+    if (tr) particles.push({ x: ball.x + (Math.random() - 0.5) * 2, y: ball.y + (Math.random() - 0.5) * 2, vx: 0, vy: 0, life: fx.look === 'snow' ? 40 : 18, col: tr(), g: 0 });
+  }
   if (state !== 'title' && state !== 'card') { lf++; updateMovers(false); }
   if (state === 'play' || state === 'intro') {
     if (!ball.moving) {
@@ -1430,15 +1584,49 @@ function drawMovers() {
   }
 }
 
+// Would the ball (radius R) centred here overlap a wall or post? Used by the bouncing aim guide.
+function guideBlocked(x, y) {
+  for (const [ox, oy] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) {
+    const px = x + ox, py = y + oy, t = tileAt(px, py);
+    if (solid(t)) return true;
+    if (isDiag(t)) {
+      const c = Math.floor(px / TS), r = Math.floor(py / TS);
+      if ((px - (c * TS + 4)) * DIAG[t][0] + (py - (r * TS + 4)) * DIAG[t][1] < 0) return true;
+    }
+  }
+  return posts.some(p => Math.hypot(x - p.x, y - p.y) < p.r + R);
+}
 function drawAim() {
   if (!aim || ball.moving) return;
   const { nx, ny, pw } = aimVec();
   if (pw <= 0.05) return;
-  const len = 8 + pw * 34;
   const col = pw < 0.5 ? C.white : pw < 0.85 ? C.gold : C.red;
   ctx.fillStyle = col;
-  for (let d = 5; d < len; d += 3) ctx.fillRect(Math.round(ball.x + nx * d), Math.round(ball.y + OY + ny * d), 1, 1);
-  ctx.fillRect(Math.round(ball.x + nx * len) - 1, Math.round(ball.y + OY + ny * len) - 1, 2, 2);
+  if (fx.aim <= 1) {
+    const len = 8 + pw * 34;
+    for (let d = 5; d < len; d += 3) ctx.fillRect(Math.round(ball.x + nx * d), Math.round(ball.y + OY + ny * d), 1, 1);
+    ctx.fillRect(Math.round(ball.x + nx * len) - 1, Math.round(ball.y + OY + ny * len) - 1, 2, 2);
+  } else {
+    // Aim skill: a longer guide that bounces off walls and posts
+    const len = (8 + pw * 34) * (1 + 0.12 * (fx.aim - 1));
+    let x = ball.x, y = ball.y, dx = nx * 0.5, dy = ny * 0.5;
+    for (let d = 0; d < len; d += 0.5) {
+      if (guideBlocked(x + dx, y + dy)) {
+        const t = tileAt(x + dx, y + dy), p = posts.find(p => Math.hypot(x + dx - p.x, y + dy - p.y) < p.r + R);
+        let ex, ey;
+        if (p) { const q = Math.hypot(x - p.x, y - p.y) || 1; ex = (x - p.x) / q; ey = (y - p.y) / q; }
+        else if (isDiag(t)) { ex = DIAG[t][0] * SQ; ey = DIAG[t][1] * SQ; }
+        if (ex !== undefined) { const v = dx * ex + dy * ey; if (v < 0) { dx -= 2 * v * ex; dy -= 2 * v * ey; } }
+        else if (guideBlocked(x + dx, y)) dx = -dx;
+        else if (guideBlocked(x, y + dy)) dy = -dy;
+        else { dx = -dx; dy = -dy; }
+        if (guideBlocked(x + dx, y + dy)) break;
+      }
+      x += dx; y += dy;
+      if (d >= 5 && (Math.round(d * 2) % 6) === 0) ctx.fillRect(Math.round(x), Math.round(y + OY), 1, 1);
+    }
+    ctx.fillRect(Math.round(x) - 1, Math.round(y + OY) - 1, 2, 2);
+  }
   // power bar beside the ball
   const bx = Math.round(ball.x) + 6, by = Math.round(ball.y) + OY - 6;
   const bxx = bx + 4 > W - 2 ? Math.round(ball.x) - 9 : bx;
@@ -1452,8 +1640,199 @@ function drawBall() {
   if (state === 'sinking') r = timer > 10 ? 2 : timer > 4 ? 1 : 0;
   const x = ball.x, y = ball.y + OY;
   if (state !== 'sinking') disc(x + 1, y + 1, r, 'rgba(0,0,0,0.3)');
+  if (fx.look !== 'classic' && r >= 2) { ballArt(fx.look, Math.round(x) + 0.5, Math.round(y) + 0.5, 2.6, frame / 30, true); return; }
   disc(x, y, r, C.white);
   if (r >= 2) { ctx.fillStyle = '#cfd8dc'; ctx.fillRect(Math.round(x), Math.round(y) + 1, 2, 1); ctx.fillRect(Math.round(x) + 1, Math.round(y), 1, 1); }
+}
+
+// ---- Smooth (full resolution) drawing helpers for the menus ----
+const circle = (x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+const rrect = (x, y, w, h, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+// y is the text baseline; size in pixels
+function utext(s, x, y, col, size = 7.6, align = 'center', weight = 700, outline = null, ow = 0) {
+  ctx.font = weight + ' ' + size + 'px ' + FONT; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = ow; ctx.strokeText(s, x, y); }
+  ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function ubutton(x, y, w, h, s, act, bg, edge, size = 11) {
+  if (act) buttons.push({ x, y, w, h, act });
+  rrect(x, y + 2, w, h, 5, edge); rrect(x, y, w, h, 5, bg);
+  ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 2, w - 6, 2.5, 2); ctx.fill();
+  if (s) utext(s, x + w / 2, y + h / 2 + size * 0.36, '#fff', size, 'center', 700, C.ink, 1.6);
+}
+function coin(x, y, r = 3.2) { circle(x, y + 0.6, r, '#c98a12'); circle(x, y, r, '#ffd23f'); circle(x - r * 0.3, y - r * 0.3, r * 0.3, '#fff3b0'); }
+function coinPill(x, y, n) { rrect(x, y, 47, 13, 6.5, '#13400f'); coin(x + 8, y + 6.5); utext(n.toLocaleString('en-GB'), x + 42, y + 10, '#ffe066', 8.2, 'right'); }
+function menuBg(title) {
+  for (let y = 0; y < H; y += 16) { ctx.fillStyle = (y / 16) & 1 ? C.grassB : C.grassA; ctx.fillRect(0, y, W, 16); }
+  rrect(0, -6, W, 30, 6, '#1d5c18');
+  utext(title, 10, 16, '#fff', 12, 'left', 700, C.ink, 2);
+  coinPill(W - 54, 6, player.coins);
+}
+// The collectable balls (all original designs)
+function ballArt(id, cx, cy, r, spin = 0, small = false) {
+  if (!small) circle(cx + r * 0.15, cy + r * 0.25, r + 0.8, 'rgba(0,0,0,0.25)');
+  circle(cx, cy, r + (small ? 0.45 : 0.8), C.ink);
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  const s = (spin % 1) * r * 2;
+  switch (id) {
+    case 'classic': circle(cx, cy, r, '#eef3f6'); for (let k = 0; k < 9; k++) circle(cx - r + ((k * 7 + s) % (r * 2)), cy + ((k * 5) % 7 - 3) * r / 4, r * 0.1, '#b9c6cf'); break;
+    case 'beach': { const cols = ['#ff5a5f', '#ffffff', '#3fa7ff', '#ffd23f', '#2fbf71', '#ffffff'];
+      for (let k = 0; k < 6; k++) { ctx.fillStyle = cols[k]; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, k * Math.PI / 3 + spin * 2, (k + 1) * Math.PI / 3 + spin * 2); ctx.fill(); }
+      circle(cx, cy, r * 0.22, '#fff'); break; }
+    case 'iron': circle(cx, cy, r, '#7d8b95'); circle(cx - r * 0.2, cy - r * 0.2, r * 0.7, '#a7b4bd'); ctx.fillStyle = '#5c6870'; ctx.fillRect(cx - r, cy + r * 0.25, r * 2, r * 0.15); break;
+    case 'desert': circle(cx, cy, r, '#ecca7f'); for (let k = 0; k < 10; k++) circle(cx - r + ((k * 9 + s) % (r * 2)), cy - r + ((k * 13) % (r * 2)), r * 0.08, '#b88d43'); ctx.fillStyle = '#d9a44a'; ctx.fillRect(cx - r, cy + r * 0.3, r * 2, r * 0.12); break;
+    case 'penguin': circle(cx, cy, r, '#1f2a33'); circle(cx, cy + r * 0.35, r * 0.75, '#ffffff'); circle(cx - r * 0.32, cy - r * 0.25, r * 0.13, '#fff'); circle(cx + r * 0.32, cy - r * 0.25, r * 0.13, '#fff');
+      ctx.fillStyle = '#ffa62b'; ctx.beginPath(); ctx.moveTo(cx - r * 0.18, cy - r * 0.02); ctx.lineTo(cx + r * 0.18, cy - r * 0.02); ctx.lineTo(cx, cy + r * 0.2); ctx.fill(); break;
+    case 'magnet': circle(cx, cy, r, '#e8463a'); ctx.fillStyle = '#d7dde2'; ctx.fillRect(cx - r, cy - r * 0.15, r * 2, r * 0.3); circle(cx, cy, r * 0.32, '#ffffff'); circle(cx, cy, r * 0.18, '#e8463a'); break;
+    case 'fire': { circle(cx, cy, r, '#ff8a3d'); for (let k = 0; k < 5; k++) { const a = k * 1.26 + frame / 18; circle(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, r * 0.32, '#ffd23f'); } circle(cx, cy, r * 0.35, '#fff3b0'); break; }
+    case 'galaxy': circle(cx, cy, r, '#2a1a5e'); circle(cx + r * 0.3, cy - r * 0.2, r * 0.6, '#5b2ca0'); for (let k = 0; k < 7; k++) { const tw = (frame / 10 + k) % 3 < 1.5; circle(cx - r + ((k * 11 + s) % (r * 2)), cy - r + ((k * 7) % (r * 2)), tw ? r * 0.1 : r * 0.05, '#fff'); } break;
+    case 'melon': circle(cx, cy, r, '#2f9e44'); for (let k = -3; k <= 3; k++) { ctx.fillStyle = '#7bd389'; ctx.fillRect(cx + k * r * 0.33 + (s % (r * 0.66)) - r * 0.06, cy - r, r * 0.12, r * 2); } break;
+    case 'disco': circle(cx, cy, r, '#9aa7b4'); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const on = ((i + j + Math.floor(frame / 8)) % 3 + 3) % 3 === 0; ctx.fillStyle = on ? '#ffffff' : ['#c3cdd6', '#aab6c1', '#dbe3ea'][(i * 3 + j + 9) % 3]; ctx.fillRect(cx + i * r * 0.25, cy + j * r * 0.25, r * 0.23, r * 0.23); } break;
+    case 'snow': circle(cx, cy, r, '#f4fbff'); circle(cx + r * 0.25, cy + r * 0.3, r * 0.7, '#dbeefa'); circle(cx - r * 0.3, cy - r * 0.3, r * 0.25, '#ffffff'); break;
+    case 'gold': circle(cx, cy, r, '#e0a800'); circle(cx - r * 0.15, cy - r * 0.15, r * 0.78, '#ffcc33'); for (let k = 0; k < 8; k++) circle(cx - r * 0.6 + (k % 4) * r * 0.4, cy - r * 0.2 + Math.floor(k / 4) * r * 0.45, r * 0.08, '#c48f00'); break;
+  }
+  ctx.restore();
+  circle(cx - r * 0.38, cy - r * 0.42, r * 0.17, 'rgba(255,255,255,0.85)');
+}
+function icon(kind, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const p = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.fill(); };
+  switch (kind) {
+    case 'power': p([[1, -5], [-3, 1], [0, 1], [-1, 5], [3, -1], [0, -1]], '#ffd23f'); break;
+    case 'aim': circle(0, 0, 4.5, '#ff5a5f'); circle(0, 0, 3.2, '#fff'); circle(0, 0, 1.8, '#ff5a5f'); break;
+    case 'control': circle(0, 0, 4.5, '#3fa7ff'); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-3, -1); ctx.quadraticCurveTo(-1.5, -2.5, 0, -1); ctx.quadraticCurveTo(1.5, 0.5, 3, -1); ctx.moveTo(-3, 1.5); ctx.quadraticCurveTo(-1.5, 0, 0, 1.5); ctx.quadraticCurveTo(1.5, 3, 3, 1.5); ctx.stroke(); break;
+    case 'putting': case 'cup': circle(0, 2, 3.5, '#13400f'); ctx.fillStyle = '#fff'; ctx.fillRect(0, -5, 0.8, 7); p([[0.8, -5], [4, -3.8], [0.8, -2.6]], '#ff4d6d'); break;
+    case 'bounce': ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-4.5, 3); ctx.quadraticCurveTo(-3, -4, -1.5, 3); ctx.quadraticCurveTo(0, -1.5, 1.5, 3); ctx.stroke(); circle(3.6, 1.6, 1.4, '#ffd23f'); break;
+    case 'weight': ctx.fillStyle = '#c3cdd6'; ctx.fillRect(-3, -0.6, 6, 1.2); rrect(-5, -3, 2.4, 6, 0.8, '#c3cdd6'); rrect(2.6, -3, 2.4, 6, 0.8, '#c3cdd6'); break;
+    case 'sand': circle(0, 0, 4.5, '#ecca7f'); [[-2, -1], [1, 1], [2, -2], [-1, 2]].forEach(([a, b]) => circle(a, b, 0.6, '#b88d43')); break;
+    case 'ice': ctx.strokeStyle = '#c4ecf7'; ctx.lineWidth = 1.2; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4.5, Math.sin(a) * 4.5); ctx.lineTo(-Math.cos(a) * 4.5, -Math.sin(a) * 4.5); ctx.stroke(); } break;
+    case 'water': p([[0, -5], [3.5, 1], [0, 4.5], [-3.5, 1]], '#3fa7ff'); circle(0, 1.2, 3.4, '#3fa7ff'); circle(-1, 0, 1, '#bfe3ff'); break;
+    case 'coin': coin(0, 0, 4); break;
+  }
+  ctx.restore();
+}
+
+// ---- Ball shop ----
+function drawShop() {
+  menuBg('BALL SHOP');
+  utext('Ball perks work in Play Round and Hole Select', W / 2, 38, '#ffffff', 6.6, 'center', 600, '#1d5c18', 1.6);
+  BALLS.forEach((b, i) => {
+    const col = i % 3, row = Math.floor(i / 3), x = 8 + col * 49, y = 44 + row * 48;
+    const equipped = b.id === player.ball, owned = ownsBall(b);
+    if (shopSel === null) buttons.push({ x, y, w: 46, h: 45, act: () => { shopSel = i; uiMsg = null; } });
+    rrect(x, y + 2, 46, 44, 6, 'rgba(0,0,0,0.22)');
+    rrect(x, y, 46, 44, 6, equipped ? '#fff7d1' : '#ffffff');
+    if (equipped) { ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, 44, 42, 5); ctx.stroke(); }
+    ballArt(b.id, x + 23, y + 17, 9.5, frame / 120 + i * 0.13);
+    if (b.icon) { circle(x + 39, y + 7, 5.5, '#1d5c18'); icon(b.icon, x + 39, y + 7, 0.8); }
+    if (equipped) { rrect(x + 5, y + 31, 36, 10, 5, '#ffb02e'); utext('IN USE', x + 23, y + 39, '#fff', 7); }
+    else if (owned) utext('OWNED', x + 23, y + 39, '#2f9e44', 7.4);
+    else if (b.unlock) utext(Math.min(unlockProgress(b), b.need) + '/' + b.need + ' ' + UNLOCK_TXT[b.unlock], x + 23, y + 39, '#9775fa', 5.8);
+    else { coin(x + 12, y + 36.5, 2.8); utext(String(b.price), x + 31, y + 39, player.coins >= b.price ? '#1d5c18' : '#c0392b', 7.6); }
+  });
+  if (shopSel === null) ubutton(40, 238, 80, 13, 'BACK', () => { state = menuFrom; }, '#2fbf71', '#1c8a4f', 9);
+  else drawBallDetail(BALLS[shopSel]);
+  if (uiMsg) { rrect(10, 222, W - 20, 13, 6.5, '#13400f'); utext(uiMsg.text, W / 2, 231, '#ffe066', 7.4); }
+}
+function drawBallDetail(b) {
+  ctx.fillStyle = 'rgba(13,20,24,0.55)'; ctx.fillRect(0, 0, W, H);
+  const owned = ownsBall(b), equipped = player.ball === b.id;
+  // buttons inside the popup
+  if (equipped) ubutton(30, 182, W - 60, 18, 'IN USE', null, '#b7c4cc', '#8a99a3');
+  else if (owned) ubutton(30, 182, W - 60, 18, 'USE THIS BALL', () => buyBall(b), '#2fbf71', '#1c8a4f');
+  else if (b.unlock) ubutton(30, 182, W - 60, 18, '', null, '#b7c4cc', '#8a99a3');
+  else ubutton(30, 182, W - 60, 18, '', () => buyBall(b), '#ff8a3d', '#c4561a');
+  ubutton(52, 206, W - 104, 12, 'CLOSE', () => { shopSel = null; }, '#3fa7ff', '#1d6fc0', 8);
+  buttons.push({ x: 14, y: 38, w: W - 28, h: 186, act: () => {} });   // taps on the card itself don't close it
+  // draw the card (over the buttons' shadows)
+  rrect(14, 38, W - 28, 186, 12, '#ffffff');
+  rrect(14, 38, W - 28, 26, 12, '#3fa7ff'); ctx.fillStyle = '#3fa7ff'; ctx.fillRect(14, 52, W - 28, 12);
+  utext(b.name, W / 2, 56, '#fff', 13, 'center', 700, C.ink, 2);
+  circle(W / 2, 112, 34, '#e7f5ff');
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.beginPath(); ctx.ellipse(W / 2, 143, 22, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ballArt(b.id, W / 2, 110 + Math.sin(frame / 20) * 2, 24, frame / 60);
+  if (b.icon) { circle(W / 2 + 26, 84, 8, '#1d5c18'); icon(b.icon, W / 2 + 26, 84, 1.1); }
+  utext(b.perk, W / 2, 162, '#17321d', 8.4, 'center', 600);
+  utext(b.more, W / 2, 173, '#587262', 7.2, 'center', 500);
+  // redraw the buttons on top of the card
+  if (equipped) ubutton(30, 182, W - 60, 18, 'IN USE', null, '#b7c4cc', '#8a99a3');
+  else if (owned) ubutton(30, 182, W - 60, 18, 'USE THIS BALL', null, '#2fbf71', '#1c8a4f');
+  else if (b.unlock) { ubutton(30, 182, W - 60, 18, '', null, '#b7c4cc', '#8a99a3'); utext('UNLOCK: ' + b.need + ' ' + UNLOCK_TXT[b.unlock], W / 2, 195, '#fff', 9, 'center', 700, C.ink, 1.6); }
+  else { ubutton(30, 182, W - 60, 18, '', null, '#ff8a3d', '#c4561a'); coin(56, 191, 3.6); utext('BUY  ' + b.price, W / 2 + 6, 195, '#fff', 11, 'center', 700, C.ink, 1.6); }
+  ubutton(52, 206, W - 104, 12, 'CLOSE', null, '#3fa7ff', '#1d6fc0', 8);
+}
+
+// ---- Your golfer: skills ----
+function drawGolfer() {
+  menuBg('YOUR GOLFER');
+  const total = SKILLS.reduce((a, s) => a + player.skills[s.k].lvl, 0);
+  rrect(8, 30, W - 16, 34, 8, '#ffffff');
+  circle(26, 47, 11, '#ffd8a8'); ctx.fillStyle = '#e8463a'; ctx.beginPath(); ctx.arc(26, 44, 11, Math.PI, 0); ctx.fill(); ctx.fillRect(26, 42, 13, 3);
+  circle(22, 49, 1.3, C.ink); circle(30, 49, 1.3, C.ink); ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(26, 52, 3, 0.2, Math.PI - 0.2); ctx.stroke();
+  utext('LEVEL ' + total + ' GOLFER', 44, 45, '#17321d', 9, 'left');
+  utext('Skills work in Play Round and Hole Select', 44, 56, '#587262', 5.8, 'left', 500);
+  SKILLS.forEach((sk, i) => {
+    const s = player.skills[sk.k], y = 70 + i * 40;
+    rrect(8, y + 2, W - 16, 36, 8, 'rgba(0,0,0,0.2)'); rrect(8, y, W - 16, 36, 8, '#ffffff');
+    circle(22, y + 13, 8, '#1d5c18'); icon(sk.k, 22, y + 13, 1.2);
+    utext(sk.name, 34, y + 12, '#17321d', 9, 'left');
+    utext(s.lvl >= MAX_LVL ? 'MAX' : 'LV ' + s.lvl, W - 14, y + 12, '#1d5c18', 9, 'right');
+    utext(sk.desc, 34, y + 21, '#587262', 6.2, 'left', 500);
+    if (s.lvl >= MAX_LVL) { utext('Fully trained!', 14, y + 32, '#2f9e44', 7, 'left'); return; }
+    const need = CARD_NEED[s.lvl], cost = LVL_COST[s.lvl], ready = s.cards >= need, bw = 70;
+    rrect(14, y + 25, bw, 7, 3.5, '#e3ebe5'); rrect(14, y + 25, Math.max(7, bw * Math.min(1, s.cards / need)), 7, 3.5, ready ? '#2fbf71' : '#3fa7ff');
+    utext(s.cards + '/' + need, 14 + bw / 2, y + 31, '#fff', 6, 'center', 700, C.ink, 1);
+    if (ready) {
+      const afford = player.coins >= cost;
+      ubutton(92, y + 22, 60, 11, '', () => levelUp(sk.k), afford ? '#ff8a3d' : '#b7c4cc', afford ? '#c4561a' : '#8a99a3');
+      coin(105, y + 27.5, 2.8); utext('UP  ' + cost, 126, y + 30.5, '#fff', 8, 'center', 700, C.ink, 1.4);
+    } else utext('NEED ' + (need - s.cards) + ' MORE', 122, y + 31, '#9aa9a0', 6.6);
+  });
+  utext('Win skill cards by finishing rounds', W / 2, 238, '#ffffff', 6.6, 'center', 600, '#1d5c18', 1.6);
+  ubutton(40, 241, 80, 11, 'BACK', () => { state = menuFrom; }, '#2fbf71', '#1c8a4f', 8);
+  if (uiMsg) { rrect(10, 225, W - 20, 13, 6.5, '#13400f'); utext(uiMsg.text, W / 2, 234, '#ffe066', 7.4); }
+}
+
+// ---- End of round: coins and skill cards ----
+function skillCard(x, y, kind, plus, flipT) {
+  const w = 34, h = 46, sx = Math.abs(Math.cos(Math.min(1, Math.max(0, flipT)) * Math.PI)), front = flipT >= 0.5;
+  ctx.save(); ctx.translate(x + w / 2, y); ctx.scale(Math.max(0.05, sx), 1);
+  rrect(-w / 2 + 1, 2, w, h, 5, 'rgba(0,0,0,0.25)');
+  if (!front) {
+    rrect(-w / 2, 0, w, h, 5, '#1d5c18'); ctx.strokeStyle = '#2fbf71'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(-w / 2 + 3, 3, w - 6, h - 6, 3); ctx.stroke();
+    utext('?', 0, h / 2 + 5, '#ffe066', 16, 'center', 700, C.ink, 2);
+  } else {
+    const head = SKILLS.find(s => s.k === kind).col;
+    rrect(-w / 2, 0, w, h, 5, '#fffaf0'); rrect(-w / 2, 0, w, 12, 5, head); ctx.fillStyle = head; ctx.fillRect(-w / 2, 6, w, 6);
+    utext(kind.toUpperCase(), 0, 9, '#fff', 6, 'center', 700, C.ink, 1);
+    circle(0, 23, 8, '#1d5c18'); icon(kind, 0, 23, 1.2);
+    utext('+' + plus, 0, 42, '#17321d', 11);
+  }
+  ctx.restore();
+}
+function rewardNext() { const n = reward.next; reward = null; if (n === 'title') goTitle(); else state = n; }
+function drawReward() {
+  const r = reward, total = r.holes + r.bonus, shown = Math.min(total, Math.floor(r.t * 3));
+  menuBg(r.title);
+  coinPill(W - 54, 6, player.coins - total + shown);   // count the wallet up as the coins land
+  rrect(8, 30, W - 16, 66, 10, '#ffffff');
+  utext(r.sub, W / 2, 46, '#1d6fc0', 9);
+  const parts = [];
+  if (r.holes) parts.push(r.holes + ' from holes');
+  if (r.bonus) parts.push(r.bonus + ' bonus');
+  utext(parts.join(' + ') || 'Nice putting!', W / 2, 62, '#587262', 7, 'center', 500);
+  coin(W / 2 - 34, 79, 4); utext('+' + shown + ' COINS', W / 2 + 6, 83, '#c98a12', 12);
+  utext(r.cards.length === 1 ? 'SKILL CARD' : 'SKILL CARDS', W / 2, 114, '#ffffff', 9, 'center', 700, C.ink, 2);
+  const n = r.cards.length, x0 = W / 2 - (n * 36 - 2) / 2;
+  r.cards.forEach((c, i) => skillCard(x0 + i * 36, 122, c.k, c.n, (r.t - 20 - i * 40) / 40));
+  if (r.t > 20 + n * 40) {
+    const k = SKILLS.find(s => canLevel(s.k));
+    rrect(8, 180, W - 16, 24, 8, 'rgba(255,255,255,0.92)');
+    if (k) { icon(k.k, 20, 192, 1.1); utext(k.name + ' is ready to level up!', 30, 195, '#17321d', 7.4, 'left', 600); }
+    else utext('Collect cards to level up your skills', W / 2, 195, '#17321d', 7, 'center', 600);
+  }
+  ubutton(10, 214, 68, 18, 'GOLFER', () => { rewardNext(); openMenu('golfer'); }, '#9d6bff', '#6a3fd0', 10);
+  ubutton(82, 214, 68, 18, 'CONTINUE', rewardNext, '#2fbf71', '#1c8a4f', 10);
 }
 
 function drawParticles() {
@@ -1623,24 +2002,28 @@ function drawTitle() {
   titleWord('CRAZY', 14, 30, '#ffffff', '#1d5c18');
   titleWord('GOLF', 42, 36, '#ffffff', '#1d5c18', 1);
   titleWord('MASTERY', 76, 19, '#ffe066', '#1d5c18', -1, 0.14);
+  coinPill(W / 2 - 23.5, 96, player.coins);
   // buttons
-  const tn = todayNumber(), badge = y => { disc(137, y + 1, 4, '#ff3b5c'); disc(137, y + 1, 4, '#ff3b5c'); txt('!', 137, y - 1, C.white, 1, 'center'); };
-  funButton(22, 126, 116, 19, 'PLAY ROUND', startGame, '#ff8a3d', '#c4561a');
-  funButton(22, 150, 116, 19, 'DAILY HOLE', startDaily, '#3fa7ff', '#1d6fc0');
-  if (!daily.days[tn]) badge(150);                                    // "not played yet" badge
+  const tn = todayNumber(), badge = (x, y) => { disc(x, y + 1, 4, '#ff3b5c'); txt('!', x, y - 1, C.white, 1, 'center'); };
+  funButton(22, 114, 116, 18, 'PLAY ROUND', startGame, '#ff8a3d', '#c4561a');
+  funButton(22, 136, 116, 18, 'DAILY HOLE', startDaily, '#3fa7ff', '#1d6fc0');
+  if (!daily.days[tn]) badge(137, 136);                               // "not played yet" badge
   const resume = daily.prog && daily.prog.n === tn;
-  funButton(22, 174, 116, 19, resume ? 'RESUME ROUND' : 'DAILY ROUND', () => startDailyRound(), '#9d6bff', '#6a3fd0');
-  if (!daily.rounds[tn]) badge(174);
-  funButton(22, 198, 116, 19, 'HOLE SELECT', () => { state = 'select'; }, '#2fbf71', '#1c8a4f');
+  funButton(22, 158, 116, 18, resume ? 'RESUME ROUND' : 'DAILY ROUND', () => startDailyRound(), '#9d6bff', '#6a3fd0');
+  if (!daily.rounds[tn]) badge(137, 158);
+  funButton(22, 180, 116, 18, 'HOLE SELECT', () => { state = 'select'; }, '#2fbf71', '#1c8a4f');
+  ubutton(22, 202, 56, 16, 'SHOP', () => openMenu('shop'), '#ffb02e', '#c47d00', 10);
+  ubutton(82, 202, 56, 16, 'GOLFER', () => openMenu('golfer'), '#ff5a8a', '#c42e5c', 10);
+  if (skillReady()) badge(137, 202);
   const sk = currentStreak();
-  txtS('TODAY IS DAILY #' + tn + (sk ? '  -  STREAK ' + sk : ''), W / 2, 224, C.white, 1, 'center');
-  if (best !== null) txtS('BEST ROUND ' + toPar(best), W / 2, 233, '#ffe066', 1, 'center');
+  txtS('TODAY IS DAILY #' + tn + (sk ? '  -  STREAK ' + sk : ''), W / 2, 225, C.white, 1, 'center');
+  if (best !== null) txtS('BEST ROUND ' + toPar(best), W / 2, 234, '#ffe066', 1, 'center');
   if (installPrompt) {
-    funButton(45, 240, 70, 12, '', doInstall, '#ffffff', '#b8c7d0'); txt('INSTALL APP', W / 2, 243, '#1d6fc0', 1, 'center');
+    funButton(45, 241, 70, 11, '', doInstall, '#ffffff', '#b8c7d0'); txt('INSTALL APP', W / 2, 243, '#1d6fc0', 1, 'center');
   } else if (isIOS && !isInstalled) {
-    txtS('SHARE > ADD TO HOME SCREEN', W / 2, 244, C.white, 1, 'center');
+    txtS('SHARE > ADD TO HOME SCREEN', W / 2, 243, C.white, 1, 'center');
   } else if (best === null) {
-    txtS('DRAG BACK AND RELEASE TO PUTT', W / 2, 244, C.white, 1, 'center');
+    txtS('DRAG BACK AND RELEASE TO PUTT', W / 2, 243, C.white, 1, 'center');
   }
 }
 
@@ -1802,6 +2185,9 @@ function draw() {
   }
   if (state === 'select') { drawSelect(); return; }
   if (state === 'daily') { drawDaily(); return; }
+  if (state === 'shop') { drawShop(); return; }
+  if (state === 'golfer') { drawGolfer(); return; }
+  if (state === 'reward') { drawReward(); return; }
 
   drawCourse(); drawHole(); drawPosts(); drawBumpers(); drawMovers(); drawAim(); drawBall(); drawParticles(); drawHUD();
 
@@ -1815,10 +2201,13 @@ function draw() {
   }
   if (state === 'sunk') {
     const col = sunkLabel === 'PAR' ? C.white : (strokes < L.par || strokes === 1) ? C.gold : C.grey;
-    panel(10, 104, W - 20, newHoleBest ? 50 : 38);
+    const extra = (newHoleBest ? 12 : 0) + (holeCoins ? 12 : 0);
+    panel(10, 104, W - 20, 38 + extra);
     txtS(sunkLabel, W / 2, 112, col, 2, 'center');
     txt(scores[lvl] + (scores[lvl] === 1 ? ' SHOT' : ' SHOTS'), W / 2, 130, C.grey, 1, 'center');
-    if (newHoleBest && ((frame >> 3) & 1)) txt('NEW BEST!', W / 2, 146, C.gold, 1, 'center');
+    let ly = 146;
+    if (holeCoins) { coin(W / 2 - 22, ly + 3.5, 3); txt('+' + holeCoins + ' COINS', W / 2 + 4, ly, '#ffd23f', 1, 'center'); ly += 12; }
+    if (newHoleBest && ((frame >> 3) & 1)) txt('NEW BEST!', W / 2, ly, C.gold, 1, 'center');
   }
   if (toast) {
     const y = OY + 6;

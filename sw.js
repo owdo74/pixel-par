@@ -1,9 +1,9 @@
-// Crazy Golf Mastery service worker: makes the game work offline once installed.
+﻿// Crazy Golf Mastery service worker: makes the game work offline once installed.
 //
 // When you release a new version of the game, bump CACHE_VERSION.
 // Players get the update the next time they open the game while online
 // (the game is served from the cache immediately and refreshed in the background).
-const CACHE_VERSION = 'pixelpar-v3';
+const CACHE_VERSION = 'pixelpar-v4';
 
 const FILES = [
   './',
