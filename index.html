@@ -75,6 +75,18 @@ const C = {
   hud: '#121c23', white: '#ffffff', gold: '#ffd25e', grey: '#8fa3ad',
   red: '#ff4d4d', bumper: '#e2574c', bumperHi: '#ffb3a8', ink: '#0d1418'
 };
+// Course themes: only the look changes (grass, walls, the ground outside the course)
+const THEMES = [
+  { name: 'classic', void: '#223744', voidDot: '#2b4555', grassA: '#63c74d', grassB: '#58b845', wall: '#e6d3a3', wallHi: '#f7ecd0', wallSh: '#9c7a4c' },
+  { name: 'beach', void: '#1f6fae', voidDot: '#5fb0e8', grassA: '#6fd65a', grassB: '#62ca4e', wall: '#b07a45', wallHi: '#d39b62', wallSh: '#6e4423' },
+  { name: 'autumn', void: '#3a2617', voidDot: '#c4622d', grassA: '#9cbf48', grassB: '#90b140', wall: '#b9553c', wallHi: '#de7c5f', wallSh: '#76301f' },
+  { name: 'frost', void: '#1d2c40', voidDot: '#e8f4ff', grassA: '#8fd3a8', grassB: '#83c99c', wall: '#e3eef6', wallHi: '#ffffff', wallSh: '#86a3b8' },
+  { name: 'desert', void: '#6b4526', voidDot: '#8f6237', grassA: '#a9c457', grassB: '#9db94e', wall: '#e0a95f', wallHi: '#f5cc8e', wallSh: '#9a6631' },
+  { name: 'garden', void: '#4a3322', voidDot: '#5e4330', grassA: '#6ccf5a', grassB: '#60c34f', wall: '#2f7a2c', wallHi: '#4fa548', wallSh: '#1a4a18' },
+  { name: 'night', void: '#0c0c22', voidDot: '#ffffff', grassA: '#3d8c55', grassB: '#36804d', wall: '#5b4fc2', wallHi: '#9d8cff', wallSh: '#2c2470' },
+];
+const CLASSIC_GRASS = ['#63c74d', '#58b845'];   // menus always use the classic green
+function applyTheme(i) { Object.assign(C, THEMES[((i | 0) % THEMES.length + THEMES.length) % THEMES.length]); }
 
 // ------------------------------------------------------------
 //  Tiny 3x5 pixel font (original glyphs)
@@ -493,6 +505,35 @@ const orderOf = n => { const i = ORDER.indexOf(n); return i < 0 ? 999 : i; };
 LEVELS.sort((a, b) => orderOf(a.name) - orderOf(b.name));
 const TOTAL_PAR = LEVELS.reduce((a, l) => a + l.par, 0);
 
+// Mirror a hole top-to-bottom (v) and/or left-to-right (h): walls, slopes, movers, posts and tunnels all follow.
+const FLIP_V = { A: 'C', C: 'A', B: 'D', D: 'B', '^': 'v', v: '^' };
+const FLIP_H = { A: 'B', B: 'A', C: 'D', D: 'C', '<': '>', '>': '<' };
+function flipLevel(L, v, h) {
+  const R = L.map.length;
+  let map = L.map.map(row => row.padEnd(COLS, ' ').slice(0, COLS));
+  if (v) map = map.reverse().map(row => [...row].map(ch => FLIP_V[ch] || ch).join(''));
+  if (h) map = map.map(row => [...row].reverse().map(ch => FLIP_H[ch] || ch).join(''));
+  const movers = (L.movers || []).map(m => {
+    m = { ...m };
+    if (m.t === 'slide') {
+      if (v) { m.r = R - m.r - m.h; m.dr = -(m.dr || 0); }
+      if (h) { m.c = COLS - m.c - m.w; m.dc = -(m.dc || 0); }
+    } else {
+      if (v) { m.y = R - m.y; m.a = -(m.a || 0); m.speed = -m.speed; }
+      if (h) { m.x = COLS - m.x; m.a = Math.PI - (m.a || 0); m.speed = -m.speed; }
+    }
+    return m;
+  });
+  const posts = (L.posts || []).map(p => ({ x: h ? COLS - p.x : p.x, y: v ? R - p.y : p.y, r: p.r }));
+  const portals = (L.portals || []).map(p => ({ c: h ? COLS - 1 - p.c : p.c, r: v ? R - 1 - p.r : p.r }));
+  return { ...L, map, movers, posts, portals };
+}
+// Play Round: some holes are played the other way round, so they don't all run bottom to top
+LEVELS.forEach((L, i) => {
+  Object.assign(L, flipLevel(L, i % 3 === 1, i % 4 === 2 || i % 4 === 3));
+  L.theme = i === 0 ? 0 : (i * 3) % THEMES.length;
+});
+
 // ------------------------------------------------------------
 //  Daily hole: a brand new course every day, built from the date.
 //  Everyone gets the same hole on the same (local) calendar day.
@@ -530,8 +571,26 @@ function makeDaily(n, v = 0, diff = -1) {
   const k = diff === 0 ? ri(1, 2) : diff === 2 ? ri(2, 3) : ri(1, 3), sy = ri(22, 24), hy = ri(3, 5);
   let side = rnd() < 0.5;
   const pts = [], rooms = [];
-  const field = rnd() < 0.5;
-  if (field) {
+  const sr = rnd(), field = sr < 0.38, ushape = sr >= 0.38 && sr < 0.6;
+  if (ushape) {
+    // U style: up one side, across the top, back down the other. The middle is a wall block,
+    // a block with a narrow risky gap, or a lake with a thin bridge across.
+    const lx = ri(3, 5), rx = ri(14, 16), top = ri(3, 5), bot = ri(22, 24), w = ri(2, 3);
+    carve(lx - w, top - w, lx + w, bot + 2); carve(rx - w, top - w, rx + w, bot + 2); carve(lx - w, top - w, rx + w, top + w);
+    carve(lx - 1, top, lx + 1, bot + 1, true); carve(lx, top - 1, rx, top + 1, true); carve(rx - 1, top, rx + 1, bot + 1, true);
+    pts.push([lx, bot + 1]); pts.push([rx, bot + 1]);
+    rooms.push({ x: lx, y: Math.round((top + bot) / 2), a: w, b: 4 }, { x: Math.round((lx + rx) / 2), y: top, a: 3, b: w }, { x: rx, y: Math.round((top + bot) / 2), a: w, b: 4 });
+    const mid = rnd(), x0 = lx + w + 1, x1 = rx - w - 1, y0 = top + w + 1, y1 = bot + 2;
+    if (mid < 0.35) {                       // lake with a one-tile bridge
+      carve(x0, y0, x1, y1);
+      for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) g[r][c] = 'w';
+      const by = ri(y0 + 2, y1 - 3);
+      for (let c = x0; c <= x1; c++) g[by][c] = 'b';
+    } else if (mid < 0.7) {                 // narrow gap through the middle
+      const gy = ri(y0 + 3, y1 - 3);
+      carve(x0, gy, x1, gy);
+    }
+  } else if (field) {
     // FIELD style: the whole width is fairway, split by thick walls with a gap to get through
     carve(1, 1, COLS - 2, RW - 2);
     const fty = ri(23, 25), fhy = ri(2, 4);
@@ -605,11 +664,67 @@ function makeDaily(n, v = 0, diff = -1) {
   };
   // Hazards: a few, picked from the pool
   const movers = [];
-  const pool = ['sand', 'water', 'slope', 'ice', 'bumpers', 'spinner'];
+  const pool = ['sand', 'water', 'slope', 'ice', 'bumpers', 'spinner', 'river', 'rough', 'pits', 'tunnel', 'island'];
   const nf = diff === 0 ? ri(1, 2) : diff === 2 ? ri(2, 3) : ri(1, 3), used = [];
   while (used.length < nf) { const f = pick(pool); if (!used.includes(f)) used.push(f); }
+  // Can the ball still get from the tee to the cup without crossing water or pits?
+  const walk = ch => ch !== undefined && ch !== ' ' && ch !== '#' && ch !== 'w' && ch !== 'x';
+  const reach = () => {
+    const seen = new Set([ty * COLS + tx]), q = [[tx, ty]];
+    while (q.length) {
+      const [c, r] = q.shift();
+      if (c === hx && r === hy2) return true;
+      for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nc = c + dc, nr = r + dr, key = nr * COLS + nc;
+        if (!seen.has(key) && walk((g[nr] || [])[nc])) { seen.add(key); q.push([nc, nr]); }
+      }
+    }
+    return false;
+  };
+  const floor = ch => ch === '.' || ch === 's' || ch === 'i' || ch === 'r' || isSlope(ch);
+  const portalList = [];
   for (const f of used) {
-    if (f === 'sand') { for (let i = ri(1, 3); i > 0; i--) stamp('s', ri(3, 5), ri(2, 4)); }
+    if (f === 'river') {
+      // a stream right across the course, with a wooden bridge over each stretch of water
+      for (let tries = 0; tries < 15; tries++) {
+        const r0 = ri(4, RW - 6), save = [g[r0].slice(), g[r0 + 1].slice()];
+        if (Math.abs(r0 - ty) < 3 || Math.abs(r0 - hy2) < 3) continue;
+        for (let r = r0; r <= r0 + 1; r++) for (let c = 1; c < COLS - 1; c++) if (floor(g[r][c])) g[r][c] = 'w';
+        let c = 1, n = 0;
+        while (c < COLS - 1) {
+          if (g[r0][c] !== 'w') { c++; continue; }
+          let e = c; while (e + 1 < COLS - 1 && g[r0][e + 1] === 'w') e++;
+          const ok = []; for (let k = c; k <= e; k++) if (g[r0 + 1][k] === 'w' && walk(g[r0 - 1][k]) && walk(g[r0 + 2][k])) ok.push(k);
+          if (ok.length) { const b = pick(ok), bw = Math.min(e, b + ri(0, 1)); for (let k = b; k <= bw; k++) if (g[r0 + 1][k] === 'w') { g[r0][k] = 'b'; g[r0 + 1][k] = 'b'; } n++; }
+          c = e + 1;
+        }
+        if (n && reach()) break;
+        g[r0] = save[0]; g[r0 + 1] = save[1];
+      }
+    } else if (f === 'island') {
+      // the cup sits on an island: a ring of water around it with a single bridge
+      const ring = [], save = g.map(row => row.slice());
+      for (let r = hy2 - 2; r <= hy2 + 2; r++) for (let c = hx - 2; c <= hx + 2; c++)
+        if (Math.max(Math.abs(r - hy2), Math.abs(c - hx)) === 2 && g[r] && floor(g[r][c])) { g[r][c] = 'w'; ring.push([c, r]); }
+      let done = false;
+      for (let tries = 0; tries < 12 && ring.length && !done; tries++) {
+        const [c, r] = pick(ring); g[r][c] = 'b';
+        if (reach()) done = true; else g[r][c] = 'w';
+      }
+      if (!done) for (let r = 0; r < RW; r++) g[r] = save[r];
+    } else if (f === 'rough') { for (let i = ri(1, 2); i > 0; i--) stamp('r', ri(4, 8), ri(3, 5)); }
+    else if (f === 'pits') {
+      for (let i = ri(2, 4); i > 0; i--) { const w = ri(1, 2); if (stamp('x', w, 1, true) && !reach()) for (let r = 0; r < RW; r++) for (let c = 0; c < COLS; c++) if (g[r][c] === 'x' && keep[r][c]) g[r][c] = '.'; }
+    } else if (f === 'tunnel') {
+      // two tunnel holes far apart: roll into one, pop out of the other
+      const clear = (c, r) => { for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((g[r + dr] || [])[c + dc] !== '.') return false; return Math.hypot(c - tx, r - ty) >= 3 && Math.hypot(c - hx, r - hy2) >= 3; };
+      for (let tries = 0; tries < 80 && portalList.length < 2; tries++) {
+        const c = ri(2, COLS - 3), r = ri(2, RW - 3);
+        if (clear(c, r) && (!portalList.length || Math.hypot(c - portalList[0].c, r - portalList[0].r) >= 9)) portalList.push({ c, r });
+      }
+      if (portalList.length === 2) for (const p of portalList) g[p.r][p.c] = 'T';
+    }
+    else if (f === 'sand') { for (let i = ri(1, 3); i > 0; i--) stamp('s', ri(3, 5), ri(2, 4)); }
     else if (f === 'water') { for (let i = ri(1, 2); i > 0; i--) stamp('w', ri(3, 5), ri(2, 3), true); }
     else if (f === 'ice') stamp('i', ri(4, 7), ri(3, 5));
     else if (f === 'slope') stamp(pick(['>', '<', '^', 'v']), ri(4, 7), ri(2, 4));
@@ -674,7 +789,9 @@ function makeDaily(n, v = 0, diff = -1) {
     postList.push({ x: gx, y: gy, r: ri(4, 6) }); want--;
   }
   const map = out.map(row => row.join(''));
-  return { name: pick(D_ADJ) + ' ' + pick(D_NOUN), par: 3, map, movers, posts: postList, hazards: used };
+  const L = { name: pick(D_ADJ) + ' ' + pick(D_NOUN), par: 3, map, movers, posts: postList, hazards: used, theme: ri(0, THEMES.length - 1) };
+  // Play it from a different side: tee at the top, or mirrored left-right
+  return flipLevel(L, rnd() < 0.45, rnd() < 0.5);
 }
 
 // Par is set by a robot golfer: it plays the hole a few times (trying lots of shots and keeping
@@ -692,7 +809,7 @@ function botShots(L, seed, tries = 60) {
     const [c, r] = q.shift();
     for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nc = c + dc, nr = r + dr, t = tile(nc, nr);
-      if (!solid(t) && t !== 'w' && dist[nr][nc] > dist[r][c] + 1) { dist[nr][nc] = dist[r][c] + 1; q.push([nc, nr]); }
+      if (!solid(t) && t !== 'w' && t !== 'x' && dist[nr][nc] > dist[r][c] + 1) { dist[nr][nc] = dist[r][c] + 1; q.push([nc, nr]); }
     }
   }
   const score = () => state === 'sinking' ? -1 : (dist[Math.floor(ball.y / TS)] || [])[Math.floor(ball.x / TS)] * 8 + Math.hypot(ball.x - hole.x, ball.y - hole.y) * 0.1;
@@ -730,7 +847,7 @@ function pickDaily(n, diff = -1) {
 //   let s = ''; for (let n = 1; n <= 365; n++) { const p = pickDaily(n); s += (p.v * 7 + p.par).toString(36); }
 // (only needed if makeDaily, botShots or the physics change: then also bump DAILY_KEY)
 const DAILY_TABLE =
-  '44334533b53a3a54a4543b544434a4443b443jb3ja435344433a353333ba3333bi34i43a44534443c3a33544c4c34334354333354343a5ab4a3333433c3343b345434a3433j434a3333334a3533a35b45a33343333534b3b43354333333344343b3a334333343334344ba333553a44334h3q535434333444453433434443b33343344a5aa554334435a3a343333353a5353a55a43345a343333544b343434554334h4343343353554445343334433333354a4b3344534';
+  '3333554a545c534oija55b5aa534345a33543334a443c55a544h4a4b43343353355443454acc34bb34a345c453h3344cc4c3435h4453aaa33333j4c4a53455c5443355354a534a43j43a433b44bb4h44434443bi33jc3344434h3b33433443334cca33b54h533b34a4433635ci53344333c55a5455444433453ab44345j3h534cb4bbc555554334c3454a334354c35354c5355b43aahaa53435b4h43445345bb3544p33a353b43h534344433hb4333333534bb5b43434';
 function getDaily(n) {
   let v, par;
   const ch = DAILY_TABLE[n - 1];
@@ -748,7 +865,7 @@ const roundKey = (n, i) => 1000000 + n * 18 + i;
 //     const p = pickDaily(roundKey(n, i), ROUND_DIFF[i]); s += (p.v * 7 + p.par).toString(36); }
 // (days 1-100 stored; later days are computed on the device. Bump DAILY_KEY if this changes.)
 const ROUND_TABLE =
-  '3353443c344444344a44aa3b5a34453343b33ab33h5443454433b53a3334bc33a5453343a4534434335a33i4a33434544343343p544h433343433a45435a453444b44333344b53343334434444343a3444c3433433545a44a33343334443453343c5343333344354333bb334344343444433a4334444444433445554a3344435435ab4545455ab443343444333544b4543334b4433b3435433444443bab33435i344b3b3a34aa43a4544433a54533a545343443aa33334333344343343a33433335354433a3433453334a3ib43345343344454c3a33345343344a354433a5433333444a34343ab33333553444aa3335345a3333434545b34334343c44344344444c4533543a3i355533454334553353333335b3433b3a3343aah55435434333b3443j3b35334335534335333344a4444433343b53554b4444335353454333a343a45333453443b3544a43c344443333a53533b4344454443434333444454b544o3a434343534333b333a345a4b4455c533333334445b33444344434433c444454b33333454535334333i4c454433533b434a433435443353544335434c3i333345534333b435b44343355434354334433333445333354c34b33433555433b45435334a5354343334544c444a43444444333554344bba453535554343443443343453544455353344435333334343a3333333434534344b4a433c43443334334443b444344a5433334h454a3b533cba4443b44333b43a34b343534b343443354bi4544354a4435353434434bb33b44335343433b54354454b344333c4455344a3a344354354b434334aa33333j454a344b54444334453c435434b4543a443b3j335434443354c444343334c44335444353p5454bb43h3333533o3343335344433333335333b34553343a35a4543a3343334aa33533343334444a354333b544a4343443b333333b44343c5543b33433c454343c5b53a34b34b335c33355344334333354443a33445334ab344443a334aa534433b3453b543c4444a3343544353333bi534453b3c4334443b453344a5b3343b3j344335543a35434ac545544a4a35c3a33a4333353343334a3a3h4a45433433455a544444b33a53ha3h4b43b4434b3a33433433434b34ba5533c3333543c544334p3c333543335443333353h34333443354534534434443c33h44434444a33354433a345344343354b43aa3b533353a3345a5i333333443333ab4335333334455553c44a43333b53434333533545a33b43335';
+  '3a434bb444hcb4454hhb4h34454h3bb5b35333a33454444b54a3aa4bb3343444554c434cb3445aa5334a4445534a3b453354543j443a43c444334a34a3hcba333454a355443ii55343a55a445334cc55a45343334i545ca3qacq5335434434b55445345b43ha43p4h34bc54ob43bb335344a5ba4343534443544a4544435443433h4434a344a4b543544545ba33x3544445433343a4i3ib434445343aa3554c43i35ha3334bb543c5hb4545bca533a5353b553a34333b4333p4ca33b4543c4bcb35355b4ja4433b434b4434c43b554433444334a43a35ab353545345454w3a443x434aa4bp33p5c334354b4bp34444b3455b5a45i55bcc44335354a4435433354b4cci5544345545a35444x35ab54545c43apivb4c44a3b4i334hp344454333b55435343543534443cb5b3a4b5h3554343455435bhb444a3i33a5534a4343ai53h54i3334o43333b53455b3434343o455353b44i434434443b4oh434b4ac3c433b555454aa3bb453344344b35a335a3a5h333b3335b434a5bj44ap43aj354345h3433b345345533453454jj53444b343ih4w4b4ica33434344c33a44h3435a44a5cjpi335b4553a44bb4ib34353a44544a544i5b343a3p44544443ca5453b4a435b4435345434354o43c54555c345443c4b54a3ab333454ab53ci43343343335333454453p3353334a433653553b3h3c43c54jjc5a3j3b34hb53b4j43333334433543354abawcb3a4455355c5h3c5345333ba43434344ab34aw4b4345b453b4453454445p45444a44q4b3b55434434a44a33hp444c54a55a333baa34445b44b4a344344b53a5bah3cc43354534a4b5i4454a443b44543435455b43h45534ab55343c454i43b5a343533o55jc344343aa4354463443iaab554a5c55j43j34bb344a33433333445c34435a5b4544i4c534334353553a33334554hj3hb4b344344a3345v434a3334cc35b545b4b3443a54haa453ab33a34434j3333544a5cb3b4554h3b5453b3545i334a5444j445354baq5555355543355334aa44c34344ha43c4ia3433443bc353ba3b4535454ah4ha4b434b34554j5433c543b435455c54h343p4bb3c4p45b443ba345aa3454i5c53345b3c4a3444c33a3a5354334cc3b443553433453a45i44545c4443b33ic354h34q34343333455533344x5a44j44354i34c53a544a4i3444444433a33c534444h3bh5oo43j3354b5a3a443b4355hb545333b334ja53435p3a444343b4434ab334544cb5443433344333535344a54a354544b54b444';
 function roundCached(n) { return ROUND_TABLE.length >= n * 18; }
 function getRound(n) {
   const holes = [];
@@ -768,7 +885,7 @@ function getRound(n) {
 // ------------------------------------------------------------
 let state = 'title';      // title | intro | play | sinking | sunk | card
 let lvl = 0, strokes = 0, scores = [], timer = 0, frame = 0;
-let grid = [], start, hole, bumpers = [], posts = [];
+let grid = [], start, hole, bumpers = [], posts = [], portals = [];
 let ball = { x: 0, y: 0, vx: 0, vy: 0, moving: false, shotX: 0, shotY: 0 };
 let aim = null, toast = null, particles = [], sunkLabel = '', lastWall = 0;
 let movers = [], lf = 0;   // moving obstacles + level-local frame counter
@@ -888,7 +1005,7 @@ function earning() { return !botting && (mode === 'round' || ((mode === 'daily' 
 // The physics numbers for the current hole. Without perks these are exactly the plain game's values.
 let fx = null;
 function effects() {
-  const e = { look: 'classic', maxv: MAXV, aim: 1, rest: 1.75, slope: SLOPE, sandF: 0.90, sandDec: 0.02, iceF: 0.997, iceDec: 0.001,
+  const e = { look: 'classic', maxv: MAXV, aim: 1, rest: 1.75, slope: SLOPE, sandF: 0.90, sandDec: 0.02, roughF: 0.95, roughDec: 0.011, iceF: 0.997, iceDec: 0.001,
     sinkV: 1.8, pullR: 3, pullV: 1.2, pullK: 0.05, moverK: 1, freeSplash: false, coinK: 1 };
   if (!perksOn()) return e;
   const b = player.ball, lv = k => player.skills[k].lvl;
@@ -901,6 +1018,7 @@ function effects() {
   if (b === 'beach') e.rest = 1.9;
   e.slope = SLOPE * (1 - kSlope);
   e.sandF = 0.90 + 0.082 * kSand; e.sandDec = 0.02 - 0.014 * kSand;
+  e.roughF = 0.95 + 0.032 * ctrl * 2; e.roughDec = 0.011 - 0.005 * ctrl * 2;
   e.iceF = 0.997 - 0.015 * kIce; e.iceDec = 0.001 + 0.005 * kIce;
   e.sinkV = 1.8 + 0.1 * putt;
   if (b === 'magnet') { e.pullR = 6; e.pullV = 1.8; e.pullK = 0.09; }
@@ -972,7 +1090,7 @@ function isSlope(t) { return t === '>' || t === '<' || t === '^' || t === 'v'; }
 function load(i) {
   const L = typeof i === 'object' ? i : LEVELS[i];
   const off = Math.floor((ROWS - L.map.length) / 2);
-  grid = []; bumpers = [];
+  grid = []; bumpers = []; const tunnels = [];
   for (let r = 0; r < ROWS; r++) {
     const row = (L.map[r - off] || '').padEnd(COLS, ' ').slice(0, COLS);
     const a = [];
@@ -982,6 +1100,7 @@ function load(i) {
       if (ch === 'S') { start = { x: cx, y: cy }; ch = '.'; }
       else if (ch === 'H') { hole = { x: cx, y: cy }; ch = '.'; }
       else if (ch === 'o') { bumpers.push({ x: cx, y: cy, hit: 0 }); ch = '.'; }
+      else if (ch === 'T') { tunnels.push({ x: cx, y: cy }); ch = '.'; }
       a.push(ch);
     }
     grid.push(a);
@@ -996,6 +1115,11 @@ function load(i) {
     : { t: 'spin', cx: m.x * TS, cy: (m.y + off) * TS, len: m.len, speed: m.speed, a0: m.a || 0, a: 0 });
   // Round posts, given in tile units (x, y can be a tile corner); r in pixels
   posts = (L.posts || []).map(p => ({ x: p.x * TS, y: (p.y + off) * TS, r: p.r }));
+  // Tunnels: a pair of holes in the ground, roll into one and pop out of the other
+  portals = tunnels.slice(0, 2);
+  if (portals.length < 2) portals = [];
+  ball.lock = -1;
+  if (!botting) applyTheme(L.theme || 0);
   lf = 0; updateMovers(true);
 }
 
@@ -1248,12 +1372,24 @@ function stepBall() {
     if (solid(tileAt(ball.x, ball.y))) { ball.x = px; ball.y = py; ball.vx *= -0.5; ball.vy *= -0.5; }
   }
 
+  // Tunnels: roll over one and pop out of the other with the same speed
+  if (ball.lock >= 0 && Math.hypot(ball.x - portals[ball.lock].x, ball.y - portals[ball.lock].y) > 6) ball.lock = -1;
+  for (let i = 0; i < portals.length && ball.lock < 0; i++) {
+    const p = portals[i], o = portals[1 - i];
+    if (o && Math.hypot(ball.x - p.x, ball.y - p.y) < 3) {
+      ball.x = o.x + (ball.x - p.x); ball.y = o.y + (ball.y - p.y); ball.lock = 1 - i;
+      sfx('warp');
+    }
+  }
+
   const t = tileAt(ball.x, ball.y);
   if (t === 'w') { splash(); return; }
+  if (t === 'x') { splash(true); return; }
 
   // Surface friction
   let f = 0.982, dec = 0.006;
   if (t === 's') { f = fx.sandF; dec = fx.sandDec; }
+  else if (t === 'r') { f = fx.roughF; dec = fx.roughDec; }
   else if (t === 'i') { f = fx.iceF; dec = fx.iceDec; }
   if (t === '>') ball.vx += fx.slope;
   else if (t === '<') ball.vx -= fx.slope;
@@ -1290,16 +1426,17 @@ function shoot(nx, ny, pw) {
   sfx('hit', pw);
 }
 
-function splash() {
-  for (let i = 0; i < 14; i++) particles.push({
+// Water (or a pit when pit = true): back to where the shot was played from, +1 shot
+function splash(pit = false) {
+  if (!botting) for (let i = 0; i < 14; i++) particles.push({
     x: ball.x, y: ball.y, vx: (Math.random() - 0.5) * 1.6, vy: -Math.random() * 1.8 - 0.4,
-    life: 26 + Math.random() * 10, col: Math.random() < 0.5 ? C.waterHi : C.white, g: 0.09
+    life: 26 + Math.random() * 10, col: pit ? (Math.random() < 0.5 ? '#6b4a2b' : '#3a2a1a') : (Math.random() < 0.5 ? C.waterHi : C.white), g: 0.09
   });
-  sfx('splash');
-  ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false;
-  if (fx.freeSplash && !floatUsed) { floatUsed = true; toast = { text: 'IT FLOATS! FREE', t: 70 }; return; }
+  sfx(pit ? 'thud' : 'splash');
+  ball.x = ball.shotX; ball.y = ball.shotY; ball.vx = ball.vy = 0; ball.moving = false; ball.lock = -1;
+  if (!pit && fx.freeSplash && !floatUsed) { floatUsed = true; toast = { text: 'IT FLOATS! FREE', t: 70 }; return; }
   strokes++; shotLog.push(2); saveProg();
-  toast = { text: 'SPLASH! +1', t: 70 };
+  toast = { text: pit ? 'DROPPED! +1' : 'SPLASH! +1', t: 70 };
 }
 let floatUsed = false;
 
@@ -1348,6 +1485,7 @@ function sfx(kind, v = 1) {
     case 'sink': [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, 'square', 0.05, 0, i * 0.07)); break;
     case 'fanfare': [392, 523, 659, 784, 659, 784].forEach((f, i) => tone(f, 0.14, 'square', 0.05, 0, i * 0.11)); break;
     case 'blip': tone(880, 0.04, 'square', 0.04); break;
+    case 'warp': tone(300, 0.18, 'triangle', 0.06, 3); tone(900, 0.12, 'sine', 0.04, 0.5, 0.08); break;
   }
 }
 
@@ -1512,6 +1650,29 @@ function drawCourse() {
     } else if (isSlope(t)) {
       ctx.fillStyle = C.slope; ctx.fillRect(x, y, TS, TS);
       slopeMark(t, x, y);
+    } else if (t === 'r') {            // rough: long grass
+      ctx.fillStyle = '#3f9636'; ctx.fillRect(x, y, TS, TS);
+      ctx.fillStyle = '#2d7426';
+      for (let k = 0; k < 4; k++) { const h = hash(c, r, k + 20), px = x + (h & 7), py = y + ((h >> 3) & 7); ctx.fillRect(px, py, 1, 2); ctx.fillRect(px + 1, py - 1, 1, 2); }
+    } else if (t === 'x') {            // pit: a drop in the ground
+      ctx.fillStyle = '#20150c'; ctx.fillRect(x, y, TS, TS);
+      ctx.fillStyle = '#5a3d22';
+      if (tile(c, r - 1) !== 'x') ctx.fillRect(x, y, TS, 2);
+      if (tile(c - 1, r) !== 'x') ctx.fillRect(x, y, 1, TS);
+      if (tile(c + 1, r) !== 'x') ctx.fillRect(x + TS - 1, y, 1, TS);
+      ctx.fillStyle = '#7a5530'; if (tile(c, r + 1) !== 'x') ctx.fillRect(x, y + TS - 1, TS, 1);
+      continue;
+    } else if (t === 'b') {            // wooden bridge over water
+      const across = tile(c - 1, r) === 'w' || tile(c + 1, r) === 'w';   // water at the sides: planks run across
+      ctx.fillStyle = '#b98550'; ctx.fillRect(x, y, TS, TS);
+      ctx.fillStyle = '#8a5a30';
+      for (let k = 1; k < TS; k += 3) across ? ctx.fillRect(x, y + k, TS, 1) : ctx.fillRect(x + k, y, 1, TS);
+      ctx.fillStyle = '#5e3a1c';
+      if (tile(c - 1, r) === 'w') ctx.fillRect(x, y, 1, TS);
+      if (tile(c + 1, r) === 'w') ctx.fillRect(x + TS - 1, y, 1, TS);
+      if (tile(c, r - 1) === 'w') ctx.fillRect(x, y, TS, 1);
+      if (tile(c, r + 1) === 'w') ctx.fillRect(x, y + TS - 1, TS, 1);
+      continue;
     } else {
       ctx.fillStyle = ((r >> 1) & 1) ? C.grassA : C.grassB; ctx.fillRect(x, y, TS, TS);
     }
@@ -1536,6 +1697,38 @@ function drawHole() {
   ctx.fillRect(x + 1, y - 10, 2 + wave, 1);
 }
 
+// Tee box: a darker mown square where the ball starts, with two tee markers
+function drawTee() {
+  const x0 = start.x - 8, y0 = start.y - 8;
+  ctx.fillStyle = 'rgba(0,50,0,0.22)';
+  for (let r = Math.floor(y0 / TS); r <= Math.floor((y0 + 15) / TS); r++) for (let c = Math.floor(x0 / TS); c <= Math.floor((x0 + 15) / TS); c++) {
+    const t = tile(c, r);
+    if (solid(t) || isDiag(t) || t === 'w' || t === 'x') continue;
+    const ax = Math.max(x0, c * TS), ay = Math.max(y0, r * TS), bx = Math.min(x0 + 16, c * TS + TS), by = Math.min(y0 + 16, r * TS + TS);
+    if (bx > ax && by > ay) ctx.fillRect(ax, ay + OY, bx - ax, by - ay);
+  }
+  // lighter edge lines
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fillRect(x0, y0 + OY, 16, 1); ctx.fillRect(x0, y0 + OY + 15, 16, 1);
+  // tee markers in the two corners furthest from the cup
+  const vert = Math.abs(hole.y - start.y) >= Math.abs(hole.x - start.x);
+  const bx = vert ? 0 : -Math.sign(hole.x - start.x) * 5, by = vert ? -Math.sign(hole.y - start.y) * 5 : 0;
+  for (const s of [-5, 5]) {
+    const mx = start.x + (vert ? s : bx), my = start.y + (vert ? by : s);
+    if (solid(tileAt(mx, my)) || isDiag(tileAt(mx, my))) continue;
+    disc(mx, my + OY + 1, 1, 'rgba(0,0,0,0.3)'); disc(mx, my + OY, 1, '#ff4d6d');
+  }
+}
+// Tunnel holes: dark with a swirling purple rim
+function drawPortals() {
+  for (let i = 0; i < portals.length; i++) {
+    const p = portals[i], y = p.y + OY;
+    disc(p.x, y, 4, '#7d4dff'); disc(p.x, y, 3, '#1a0f33');
+    const a = frame / 10 + i * Math.PI;
+    ctx.fillStyle = '#c9b6ff';
+    for (let k = 0; k < 3; k++) { const b = a + k * 2.09; ctx.fillRect(Math.round(p.x + Math.cos(b) * 3.6), Math.round(y + Math.sin(b) * 3.6), 1, 1); }
+  }
+}
 function drawPosts() {
   for (const p of posts) {
     const y = p.y + OY;
@@ -1663,9 +1856,13 @@ function ubutton(x, y, w, h, s, act, bg, edge, size = 11) {
 function coin(x, y, r = 3.2) { circle(x, y + 0.6, r, '#c98a12'); circle(x, y, r, '#ffd23f'); circle(x - r * 0.3, y - r * 0.3, r * 0.3, '#fff3b0'); }
 function coinPill(x, y, n) { rrect(x, y, 47, 13, 6.5, '#13400f'); coin(x + 8, y + 6.5); utext(n.toLocaleString('en-GB'), x + 42, y + 10, '#ffe066', 8.2, 'right'); }
 function menuBg(title) {
-  for (let y = 0; y < H; y += 16) { ctx.fillStyle = (y / 16) & 1 ? C.grassB : C.grassA; ctx.fillRect(0, y, W, 16); }
+  for (let y = 0; y < H; y += 16) { ctx.fillStyle = CLASSIC_GRASS[(y / 16) & 1]; ctx.fillRect(0, y, W, 16); }
   rrect(0, -6, W, 30, 6, '#1d5c18');
-  utext(title, 10, 16, '#fff', 12, 'left', 700, C.ink, 2);
+  let size = 12;   // shrink long titles so they never run under the coin counter
+  ctx.font = '700 ' + size + 'px ' + FONT;
+  const room = W - 54 - 8 - 10, tw = ctx.measureText(title).width;
+  if (tw > room) size = Math.max(7, size * room / tw);
+  utext(title, 10, 16 - (12 - size) / 3, '#fff', size, 'left', 700, C.ink, 2);
   coinPill(W - 54, 6, player.coins);
 }
 // The collectable balls (all original designs)
@@ -1864,7 +2061,8 @@ function drawHUD() {
 
 // 20x30 mini-map of each hole (one pixel per tile) for the select screen
 const THUMB_COL = { '#': C.wall, '.': C.grassA, 'S': C.white, 'H': '#000000', 's': C.sand, 'w': C.water,
-  'i': C.ice, '>': C.slope, '<': C.slope, '^': C.slope, 'v': C.slope, 'o': C.bumper };
+  'i': C.ice, '>': C.slope, '<': C.slope, '^': C.slope, 'v': C.slope, 'o': C.bumper,
+  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
 const THUMBS = LEVELS.map(L => {
   const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS;
   const g = c.getContext('2d'), off = Math.floor((ROWS - L.map.length) / 2);
@@ -1977,7 +2175,7 @@ function titleWall(x, y, w, h) {
 function titlePost(x, y, r) { disc(x + 1, y + 2, r, 'rgba(0,0,0,0.25)'); disc(x, y, r, WALL_SH); disc(x, y - 1, r - 1, WALL_C); disc(x - 2, y - 3, 1, WALL_HI); }
 function drawTitle() {
   // a putting green seen from above: mown stripes, pond, bunker, walls, posts, a diagonal wall
-  for (let y = 0; y < H; y += 16) { ctx.fillStyle = (y / 16) & 1 ? C.grassB : C.grassA; ctx.fillRect(0, y, W, 16); }
+  for (let y = 0; y < H; y += 16) { ctx.fillStyle = CLASSIC_GRASS[(y / 16) & 1]; ctx.fillRect(0, y, W, 16); }
   ctx.fillStyle = C.water; ctx.beginPath(); ctx.roundRect(98, 222, 46, 22, 9); ctx.fill();
   const o = (frame >> 4) & 7; ctx.fillStyle = C.waterHi; ctx.fillRect(106 + o, 229, 5, 1); ctx.fillRect(118 + ((o + 4) & 7), 236, 5, 1);
   ctx.fillStyle = C.sand; ctx.beginPath(); ctx.roundRect(10, 98, 28, 16, 7); ctx.fill();
@@ -2072,7 +2270,7 @@ function untilTomorrow() {
   return p(Math.floor(s / 3600)) + ':' + p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
 }
 function drawDaily() {
-  drawCourse(); drawHole();
+  drawCourse(); drawTee(); drawPortals(); drawHole();
   ctx.fillStyle = 'rgba(13,20,24,0.7)'; ctx.fillRect(0, 0, W, H);
   const d = daily.days[dailyNo], L = dailyLvl;
   panel(12, 26, W - 24, 204);
@@ -2189,7 +2387,7 @@ function draw() {
   if (state === 'golfer') { drawGolfer(); return; }
   if (state === 'reward') { drawReward(); return; }
 
-  drawCourse(); drawHole(); drawPosts(); drawBumpers(); drawMovers(); drawAim(); drawBall(); drawParticles(); drawHUD();
+  drawCourse(); drawTee(); drawPortals(); drawHole(); drawPosts(); drawBumpers(); drawMovers(); drawAim(); drawBall(); drawParticles(); drawHUD();
 
   const L = cur();
   if (state === 'intro') {
