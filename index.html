@@ -650,6 +650,37 @@ function makeDaily(n, v = 0, diff = -1) {
   }
   }
   const [tx, ty] = pts[0], [hx, hy2] = pts[pts.length - 1];
+  {
+    // Trim away fairway far from where the ball needs to go, so there is no wasted space.
+    // The route = the shortest way from tee to cup, plus the layout's main lines (keep).
+    const D = new Array(RW * COLS).fill(1e9), q = [], prev = new Map([[ty * COLS + tx, -1]]), q0 = [[tx, ty]];
+    const walkable = (c, r) => { const ch = (g[r] || [])[c]; return ch === '.' || ch === 'b'; };
+    while (q0.length) {
+      const [c, r] = q0.shift();
+      for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nc = c + dc, nr = r + dr, key = nr * COLS + nc;
+        if (walkable(nc, nr) && !prev.has(key)) { prev.set(key, r * COLS + c); q0.push([nc, nr]); }
+      }
+    }
+    for (let key = hy2 * COLS + hx; key >= 0 && prev.has(key); key = prev.get(key)) { D[key] = 0; q.push(key); }
+    for (let r = 0; r < RW; r++) for (let c = 0; c < COLS; c++) if (keep[r][c] && g[r][c] !== ' ' && D[r * COLS + c]) { D[r * COLS + c] = 0; q.push(r * COLS + c); }
+    for (let i = 0; i < q.length; i++) {
+      const k = q[i], c = k % COLS, r = Math.floor(k / COLS);
+      for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nc = c + dc, nr = r + dr, ch = (g[nr] || [])[nc], nk = nr * COLS + nc;
+        if (ch !== undefined && ch !== ' ' && ch !== '#' && D[nk] > D[k] + 1) { D[nk] = D[k] + 1; q.push(nk); }
+      }
+    }
+    const M = ri(3, 4);
+    for (let r = 0; r < RW; r++) for (let c = 0; c < COLS; c++) if (g[r][c] === '.' && D[r * COLS + c] > M) g[r][c] = ' ';
+    // inner walls left floating in the trimmed space go too
+    for (let r = 0; r < RW; r++) for (let c = 0; c < COLS; c++) {
+      if (g[r][c] !== '#') continue;
+      let near = false;
+      for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) { const ch = (g[r + dr] || [])[c + dc]; if (ch !== undefined && ch !== ' ' && ch !== '#') near = true; }
+      if (!near) g[r][c] = ' ';
+    }
+  }
   const nearEnds = (c, r) => Math.max(Math.abs(c - tx), Math.abs(r - ty)) <= 1 || Math.max(Math.abs(c - hx), Math.abs(r - hy2)) <= 1;
   const free = (c, r) => r > 0 && r < RW - 1 && c > 0 && c < COLS - 1 && g[r][c] === '.' && !nearEnds(c, r);
   const stamp = (ch, w, h, avoidKeep) => {
@@ -665,7 +696,7 @@ function makeDaily(n, v = 0, diff = -1) {
   // Hazards: a few, picked from the pool
   const movers = [];
   const pool = ['sand', 'water', 'slope', 'ice', 'bumpers', 'spinner', 'river', 'rough', 'pits', 'tunnel', 'island'];
-  const nf = diff === 0 ? ri(1, 2) : diff === 2 ? ri(2, 3) : ri(1, 3), used = [];
+  const nf = diff === 0 ? 2 : diff === 2 ? ri(3, 4) : ri(2, 3), used = [];
   while (used.length < nf) { const f = pick(pool); if (!used.includes(f)) used.push(f); }
   // Can the ball still get from the tee to the cup without crossing water or pits?
   const walk = ch => ch !== undefined && ch !== ' ' && ch !== '#' && ch !== 'w' && ch !== 'x';
@@ -779,7 +810,7 @@ function makeDaily(n, v = 0, diff = -1) {
   }
   // Round posts in open areas (centred on a tile corner, so they sit between 4 tiles)
   const postList = [], spin = movers[0];
-  for (let want = diff === 0 ? ri(0, 2) : ri(0, 3), tries = 0; want > 0 && tries < 60; tries++) {
+  for (let want = diff === 0 ? ri(1, 2) : ri(1, 3), tries = 0; want > 0 && tries < 60; tries++) {
     const gx = ri(2, COLS - 2), gy = ri(2, RW - 2);
     let ok = true;
     for (let r = gy - 2; r < gy + 2 && ok; r++) for (let c = gx - 2; c < gx + 2 && ok; c++) if (at(c, r) !== '.') ok = false;
@@ -832,47 +863,51 @@ function botShots(L, seed, tries = 60) {
 function rateDaily(n, v, diff = -1) {
   const L = makeDaily(n, v, diff);
   const r = [1, 2, 3].map(k => botShots(L, n * 31 + v * 7 + k)).sort((a, b) => a - b);
-  return { L, ok: r[0] >= 2 && r[1] <= 4, par: Math.max(2, Math.min(6, r[1] + 1)) };
+  // Too easy if the robot usually needs only 2 (hard holes: if it ever gets a 2). Too long if it needs more than 5.
+  return { L, med: r[1], ok: r[0] >= (diff === 2 ? 3 : 2) && r[1] >= 3 && r[1] <= 5, par: Math.max(2, Math.min(6, r[1] + 1)) };
 }
 function pickDaily(n, diff = -1) {
-  let first = null;
-  for (let v = 0; v < 5; v++) {
+  let fall = null;
+  for (let v = 0; v < 8; v++) {
     const t = rateDaily(n, v, diff);
     if (t.ok) return { v, par: t.par };
-    if (!first) first = { v, par: t.par };
+    const score = Math.abs(t.med - 3.5);   // otherwise the closest to a 3-4 shot hole
+    if (!fall || score < fall.score) fall = { v, par: t.par, score };
   }
-  return first;
+  return fall;
 }
-// One base-36 char per day (variant * 7 + par), days 1-365. Regenerate with:
-//   let s = ''; for (let n = 1; n <= 365; n++) { const p = pickDaily(n); s += (p.v * 7 + p.par).toString(36); }
+// Table letters (64 of them, so up to 9 variants fit): index = variant * 7 + par
+const T64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+// One char per day (variant * 7 + par), days 1-365. Regenerate with:
+//   let s = ''; for (let n = 1; n <= 365; n++) { const p = pickDaily(n); s += T64[p.v * 7 + p.par]; }
 // (only needed if makeDaily, botShots or the physics change: then also bump DAILY_KEY)
 const DAILY_TABLE =
-  '3333554a545c534oija55b5aa534345a33543334a443c55a544h4a4b43343353355443454acc34bb34a345c453h3344cc4c3435h4453aaa33333j4c4a53455c5443355354a534a43j43a433b44bb4h44434443bi33jc3344434h3b33433443334cca33b54h533b34a4433635ci53344333c55a5455444433453ab44345j3h534cb4bbc555554334c3454a334354c35354c5355b43aahaa53435b4h43445345bb3544p33a353b43h534344433hb4333333534bb5b43434';
+  'ibcbp445654diK5k4544db5j5i5cpx46b664bi55j4c4b55xbq4656i4b5544444bijLjid4i464kcbbc55Dki5pd4q44644bk5j565cb544jb5p44466dcdjcjc4jd5w44555c6bb5bxi5w66c544cb45bpd56p4i5r55444D545ij44q4p54dk4F4r4dpbc6b6b4456cb4cbc4j444b5d5bi6c6d5b5jdi5p64c546d54465c4qb4x45cbb4c44b55j546bc6bkp44c54b6b44445cb54bb45454b44x456b5c44655b44cpi4bc66i544ccb654bcj5pdb5p644iwi44d6bw5p465ic445j544';
 function getDaily(n) {
   let v, par;
   const ch = DAILY_TABLE[n - 1];
-  if (ch) { const k = parseInt(ch, 36); v = Math.floor(k / 7); par = k % 7; }
+  if (ch) { const k = T64.indexOf(ch); v = Math.floor(k / 7); par = k % 7; }
   else ({ v, par } = pickDaily(n));
   const L = makeDaily(n, v); L.par = par;
   return L;
 }
 
 // Daily Round: 18 generated holes per day. Each nine ramps up in difficulty.
-const ROUND_DIFF = [0, 0, 1, 0, 1, 1, 2, 1, 2, 0, 1, 1, 2, 1, 2, 2, 1, 2];
+const ROUND_DIFF = [0, 1, 1, 0, 1, 2, 1, 2, 2, 1, 1, 2, 1, 2, 2, 1, 2, 2];
 const roundKey = (n, i) => 1000000 + n * 18 + i;
-// 18 base-36 chars per day (variant * 7 + par). Regenerate with:
+// 18 chars per day (variant * 7 + par). Regenerate with:
 //   let s = ''; for (let n = 1; n <= DAYS; n++) for (let i = 0; i < 18; i++) {
-//     const p = pickDaily(roundKey(n, i), ROUND_DIFF[i]); s += (p.v * 7 + p.par).toString(36); }
+//     const p = pickDaily(roundKey(n, i), ROUND_DIFF[i]); s += T64[p.v * 7 + p.par]; }
 // (days 1-100 stored; later days are computed on the device. Bump DAILY_KEY if this changes.)
 const ROUND_TABLE =
-  '3a434bb444hcb4454hhb4h34454h3bb5b35333a33454444b54a3aa4bb3343444554c434cb3445aa5334a4445534a3b453354543j443a43c444334a34a3hcba333454a355443ii55343a55a445334cc55a45343334i545ca3qacq5335434434b55445345b43ha43p4h34bc54ob43bb335344a5ba4343534443544a4544435443433h4434a344a4b543544545ba33x3544445433343a4i3ib434445343aa3554c43i35ha3334bb543c5hb4545bca533a5353b553a34333b4333p4ca33b4543c4bcb35355b4ja4433b434b4434c43b554433444334a43a35ab353545345454w3a443x434aa4bp33p5c334354b4bp34444b3455b5a45i55bcc44335354a4435433354b4cci5544345545a35444x35ab54545c43apivb4c44a3b4i334hp344454333b55435343543534443cb5b3a4b5h3554343455435bhb444a3i33a5534a4343ai53h54i3334o43333b53455b3434343o455353b44i434434443b4oh434b4ac3c433b555454aa3bb453344344b35a335a3a5h333b3335b434a5bj44ap43aj354345h3433b345345533453454jj53444b343ih4w4b4ica33434344c33a44h3435a44a5cjpi335b4553a44bb4ib34353a44544a544i5b343a3p44544443ca5453b4a435b4435345434354o43c54555c345443c4b54a3ab333454ab53ci43343343335333454453p3353334a433653553b3h3c43c54jjc5a3j3b34hb53b4j43333334433543354abawcb3a4455355c5h3c5345333ba43434344ab34aw4b4345b453b4453454445p45444a44q4b3b55434434a44a33hp444c54a55a333baa34445b44b4a344344b53a5bah3cc43354534a4b5i4454a443b44543435455b43h45534ab55343c454i43b5a343533o55jc344343aa4354463443iaab554a5c55j43j34bb344a33433333445c34435a5b4544i4c534334353553a33334554hj3hb4b344344a3345v434a3334cc35b545b4b3443a54haa453ab33a34434j3333544a5cb3b4554h3b5453b3545i334a5444j445354baq5555355543355334aa44c34344ha43c4ia3433443bc353ba3b4535454ah4ha4b434b34554j5433c543b435455c54h343p4bb3c4p45b443ba345aa3454i5c53345b3c4a3444c33a3a5354334cc3b443553433453a45i44545c4443b33ic354h34q34343333455533344x5a44j44354i34c53a544a4i3444444433a33c534444h3bh5oo43j3354b5a3a443b4355hb545333b334ja53435p3a444343b4434ab334544cb5443433344333535344a54a354544b54b444';
+  'i44cp55444x4icb45Fdjbxb5q5445b445j4iii5E44j5ck4b64i5c54dcpwjjcb55K55k455b4p44p5pir5r45k65cb6c5454b65ddx6q4564cb44cikc5c44dq4iq64k4j65r4K46y4C4ck4565564b44p4c5ib55b44ii64c5Edrwi5irc54b555wc66444r45b5444Dwb4bF4Ei45r455iiibbc5b465q5yDi6Li5i45k64k464rD4p6545p4q5bwpc4k5b554654454655c6iRb5rb4cc4r4bb5j65q545bcij444jcc46y5c446456bdixidc4rjj5b5j4d565456455jEd56465b6d44cb64jd4446bci6ic44b4b5bbdcT5i5q64j544bdc55i5i55q645x4ci4D4455r4q4ci46d5b545ckd66b5jb444d4i55r5d5444b4d4xx55j4bdw4jj5i4556c5q4w655j56dd445kd3444b6b4d4566bxc554jjjbd456bF4i45jj4pc5b5454db66d564bjbp5q4jij5rdc46456b45bb454i4wk6ccwc44iiric5bi4ci644i4ic65i4555555i54464j5pbFd555j5b4i6jwi5qbrc4w44cxb64b46jc4c6444cwi5c5Ec6E5i5qb54i56rb65b444b554564bcb464c4456xj5i55i44i455c6j4bd6d6p6cb4b55ccb5p5wbbj554y4prdd5ji6d5b6c5ic44c544jE44445id5bb54bbbicEbb64534464b644qcccicbb45c5454546564Fi4c4R45Tbbbb5p45cd4yi4E64bq4ik44k65dbd45yc45bp44ij44454545jk4ii5b5p44K6Eb5E54c45q4jb54x44R45bp65556bq6b46kc4b4xddc45Lb4bdb5wr445d44d5bbip444654c456qrb5cFx4bb6444j64cd45bc465kb4r45j44r4454ci564444b5bib4dFq65pj44b5p4cp4c5b6k4j4ib44bj46bx46d55qyd4446bbc55c5qjd55454jb644q5p6dj4bx46q44i44544E5cd4c5p5c6b5bK655c5655646b6i464x5q6cbrw465i5644c445jj54c565i4jy66i64c45d5y665p4556j65bb64444d46654M5466c5cq4dby44db54564dj54E4445Fy5b4db445dq4ckcwq455466c45k4cj55bqc46d5cd4b454j45c4ic46w64F4b44dqbi546kip6wpc45b54445d44jicE44cj45bcca5444c6564ckp5kd655x454bib6dyjb5445q4i6w5pj5i46j65454q5d56jr44546dpb5i56bd6b5xcK4c65454645b5idqkpdcbi444ci4b54644jcbpcq5q46Dc55dccj65x64c654i4c54cb4454jq4d5cb5b6cb64445d544b6i5bbpjicqbbM44qbjc6356xk4icdy645b55d555i6ybj4p4q5Fi4c646c5b4455D5xd45i654c46jibb5b5445bc66bb446dc5w5d5jryb4qb5bbi54x4cp54b6wiq4iw54cjqk5j66566c546544d6bdbbb5d5bx5iwd44556pb5dd44b5jci64556ci5cjc6d4idb66i5Eikk44qi5jw4c4b4i4c6k5jc5b6d55c544i6pkcb4bd44F4444bd44b446w4565bb56';
 function roundCached(n) { return ROUND_TABLE.length >= n * 18; }
 function getRound(n) {
   const holes = [];
   for (let i = 0; i < 18; i++) {
     let v, par;
     const ch = ROUND_TABLE[(n - 1) * 18 + i], key = roundKey(n, i);
-    if (ch) { const k = parseInt(ch, 36); v = Math.floor(k / 7); par = k % 7; }
+    if (ch) { const k = T64.indexOf(ch); v = Math.floor(k / 7); par = k % 7; }
     else ({ v, par } = pickDaily(key, ROUND_DIFF[i]));
     const L = makeDaily(key, v, ROUND_DIFF[i]); L.par = par;
     holes.push(L);
