@@ -443,7 +443,7 @@ const LEVELS = [
     "#.....#..H...#.....#",
     "#.....#......#.....#",
     "#.....kkkkkkkk.....#",
-    "#^^^^^^^^^^^^^^^^^^#",
+    "#^^^^^kkkkkkkk^^^^^#",
     "#^^^^^^^^^^^^^^^^^^#",
     "#..................#",
     "#w>>>>>>>>>>>>>>>>w#",
@@ -1078,7 +1078,7 @@ const roundKey = (n, i) => 1000000 + n * 18 + i;
 //     const p = pickDaily(roundKey(n, i), ROUND_DIFF[i]); s += T64[p.v * 7 + p.par]; }
 // (days 1-100 stored; later days are computed on the device. Bump DAILY_KEY if this changes.)
 const ROUND_TABLE =
-  'i44cp55444x4icb45Fdjbxb5q5445b445j4iii5E44j5ck4b64i5c54dcpwjjcb55K55k455b4p44p5pir5r45k65cb6c5454b65ddx6q4564cb44cikc5c44dq4iq64k4j65r4K46y4C4ck4565564b44p4c5ib55b44ii64c5Edrwi5irc54b555wc66444r45b5444Dwb4bF4Ei45r455iiibbc5b465q5yDi6Li5i45k64k464rD4p6545p4q5bwpc4k5b554654454655c6iRb5rb4cc4r4bb5j65q545bcij444jcc46y5c446456bdixidc4rjj5b5j4d565456455jEd56465b6d44cb64jd4446bci6ic44b4b5bbdcT5i5q64j544bdc55i5i55q645x4ci4D4455r4q4ci46d5b545ckd66b5jb444d4i55r5d5444b4d4xx55j4bdw4jj5i4556c5q4w655j56dd445kd3444b6b4d4566bxc554jjjbd456bF4i45jj4pc5b5454db66d564bjbp5q4jij5rdc46456b45bb454i4wk6ccwc44iiric5bi4ci644i4ic65i4555555i54464j5pbFd555j5b4i6jwi5qbrc4w44cxb64b46jc4c6444cwi5c5Ec6E5i5qb54i56rb65b444b554564bcb464c4456xj5i55i44i455c6j4bd6d6p6cb4b55ccb5p5wbbj554y4prdd5ji6d5b6c5ic44c544jE44445id5bb54bbbicEbb64534464b644qcccicbb45c5454546564Fi4c4R45Tbbbb5p45cd4yi4E64bq4ik44k65dbd45yc45bp44ij44454545jk4ii5b5p44K6Eb5E54c45q4jb54x44R45bp65556bq6b46kc4b4xddc45Lb4bdb5wr445d44d5bbip444654c456qrb5cFx4bb6444j64cd45bc465kb4r45j44r4454ci564444b5bib4dFq65pj44b5p4cp4c5b6k4j4ib44bj46bx46d55qyd4446bbc55c5qjd55454jb644q5p6dj4bx46q44i44544E5cd4c5p5c6b5bK655c5655646b6i464x5q6cbrw465i5644c445jj54c565i4jy66i64c45d5y665p4556j65bb64444d46654M5466c5cq4dby44db54564dj54E4445Fy5b4db445dq4ckcwq455466c45k4cj55bqc46d5cd4b454j45c4ic46w64F4b44dqbi546kip6wpc45b54445d44jicE44cj45bcca5444c6564ckp5kd655x454bib6dyjb5445q4i6w5pj5i46j65454q5d56jr44546dpb5i56bd6b5xcK4c65454645b5idqkpdcbi444ci4b54644jcbpcq5q46Dc55dccj65x64c654i4c54cb4454jq4d5cb5b6cb64445d544b6i5bbpjicqbbM44qbjc6356xk4icdy645b55d555i6ybj4p4q5Fi4c646c5b4455D5xd45i654c46jibb5b5445bc66bb446dc5w5d5jryb4qb5bbi54x4cp54b6wiq4iw54cjqk5j66566c546544d6bdbbb5d5bx5iwd44556pb5dd44b5jci64556ci5cjc6d4idb66i5Eikk44qi5jw4c4b4i4c6k5jc5b6d55c544i6pkcb4bd44F4444bd44b446w4565bb56';
+  'i44cp55444x4icb45Fdjbxb5q5445b445j4iii5E44j5ck4b64i5c54dcpwjjcb55K55k455b4p44p5pir5r45k65cb6c5454b65ddx6q4564cb44cikc5c44dq4iq64k4j65r4K46y4C4ck4565564b44p4c5ib55b44ii64c5Edrwi5irc54b555wc66444r45b5444Dwb4bF4Ei45r455iiibbc5b465q5yDi6Li5i45k64k464rD4p6545p4q5bwpc4k5b554654454655c6iRb5rb4cc4r4bb5j65q545bcij444jcc46y5c446456bdixidc4rjj5b5j4d565456455jEd56465b6d44cb64jd4446bci6ic44b4b5bbdcT5i5q64j544bdc55i5i55q645x4ci4D4455r4q4ci46d5b545ckd66b5jb444d4i55r5d5444b4d4xx55j4bdw4jj5i4556c5q4w655j56dd445kd3444b6b4d4566bxc554jjjbd456bF4i45jj4pc5b5454db66d564bjbp5q4jij5rdc46456b45bb454i4wk6ccwc44iiric5bi4ci644i4ic65i4555555i54464j5pbFd555j5b4i6jwi5qbrc4w44cxb64b46jc4c6444cwi5c5Ec6E5i5qb54i56rb65b444b554564bcb464c4456xj5i55i44i455c6j4bd6d6p6cb4b55ccb5p5wbbj554y4prdd5ji6d5b6c5ic44c544jE44445kd5bb54bbbicEbb64534464b644qcccicbb45c5454546564Fi4c4R45Tbbbb5p45cd4yi4E64bq4ik44k65dbd45yc45bp44ij44454545jk4ii5b5p44K6Eb5E54c45q4jb54x44R45bp65556bq6b46kc4b4xddc45Lb4bdb5wr446d44d5bbip444654c456qrb5cFx4bb6444j64cd45bc465kb4r45j44r4454ci564444b5bib4dFq65pj44b5p4cp4c5b6k4j4ib44bj46bx46d55qyd4446bbc55c5qjd55454jb644q5p6dj4bx46q44i44544E5cd4c5p5c6b5bK655c5655646b6i464x5q6cbrw465i5644c445jj54c565i4jy66i64c45d5y665p4556j65bb64444d46654M5466c5cq4dby44db54564dj54E4445Fy5b4db445dq4ckcwq455466c45k4cj55bqc46d5cd4b454j45c4ic46w64F4b44dqbi546kip6wpc45b54445d44jicE44cj45bcca5444c6564ckp5kd655x454bid6dyjb5445q4i6w5pj5i46j65454q5d56jr44546dpb5i56bd6b5xbK4c65454645b5idqkpdcbi444ci4b54644jcbpcq5q46Dc55dccj65x64c654i4c54cb4454jq4d5cb5b6cb64445d544b6i5bbpjicqbbM44qbjc6356xk4icdy645b55d555i6ybj4p4q5Fi4c646c5b4455D5xd45i654c46jibb5b5445bc66bb446dc5w5d5jryb4qb5bbi54x4cp54b6wiq4iw54cjqk5j66566c546544d6bdbbb5d5bx5iwd44556pb5dd44b5jci64556ci5cjc6d4idb66i5Eikk44qi5jw4c4b4i4c6k5jc5b6d55c544i6pkcb4bd44F4444bd44b446w4565bb56';
 function roundCached(n) { return ROUND_TABLE.length >= n * 18; }
 function getRound(n) {
   const holes = [];
@@ -1343,12 +1343,11 @@ function solid(t) { return t === ' ' || t === '#' || t === 'k' || t === 'j'; }
 const isBrick = t => t === 'k' || t === 'j';
 // A brick knocked hard enough cracks (k -> j), and a cracked one breaks away
 function hitBrick(c, r) {
-  const t = grid[r][c];
-  grid[r][c] = t === 'k' ? 'j' : '.'; courseDirty();
+  grid[r][c] = '.'; courseDirty();   // one good knock and it's gone
   if (!botting) {
-    for (let i = 0; i < (t === 'k' ? 4 : 10); i++) particles.push({ x: c * TS + 4, y: r * TS + 4, vx: (Math.random() - 0.5) * 1.8, vy: -Math.random() * 1.6,
+    for (let i = 0; i < 12; i++) particles.push({ x: c * TS + 4, y: r * TS + 4, vx: (Math.random() - 0.5) * 1.8, vy: -Math.random() * 1.6,
       life: 20 + Math.random() * 10, col: Math.random() < 0.5 ? '#b5523b' : '#e8d3b0', g: 0.1 });
-    sfx(t === 'k' ? 'wall' : 'thud', 1);
+    sfx('thud', 1);
   }
 }
 function isSlope(t) { return t === '>' || t === '<' || t === '^' || t === 'v'; }
@@ -1416,6 +1415,7 @@ function moverHit(nx, ny, pen, mvx, mvy) {
   const rvx = ball.vx - mvx, rvy = ball.vy - mvy, vn = rvx * nx + rvy * ny;
   if (vn < 0) {
     ball.vx -= 1.75 * vn * nx; ball.vy -= 1.75 * vn * ny;
+    if (!ball.moving) { ball.winT = 0; ball.winX = ball.x; ball.winY = ball.y; ball.slowT = 0; }
     ball.moving = true;
     if (-vn > 0.35 && frame - lastWall > 4) { lastWall = frame; sfx('thud', Math.min(1, -vn / 3)); }
   }
@@ -1601,7 +1601,7 @@ function collideTiles() {
     if (d >= R) continue;
     const knock = -(ball.vx * dx + ball.vy * dy) / d;
     wallHit(dx / d, dy / d, R - d);
-    if (isBrick(t) && knock > 0.6) hitBrick(c, r);
+    if (isBrick(t) && knock > 0.35) hitBrick(c, r);
   }
 }
 
@@ -1696,8 +1696,19 @@ function stepBall() {
   }
 
   // Stop
+  // On a slope the ball only stops if it stays put for a while (pressed against a wall),
+  // not at the moment it turns round and starts rolling back down.
   const moved = Math.hypot(ball.x - ox, ball.y - oy);
-  if ((!isSlope(t) && s < 0.04) || (isSlope(t) && moved < 0.02)) stopBall(t);
+  ball.slowT = isSlope(t) && moved < 0.02 ? (ball.slowT || 0) + 1 : 0;
+  // Safety net: a ball that has wobbled about on the same spot for 1.5 seconds is at rest.
+  ball.winT = (ball.winT || 0) + 1;
+  if (ball.winX === undefined) { ball.winX = ball.x; ball.winY = ball.y; }
+  if (ball.winT >= 90) {
+    const still = Math.hypot(ball.x - ball.winX, ball.y - ball.winY) < 1.5;
+    ball.winT = 0; ball.winX = ball.x; ball.winY = ball.y;
+    if (still) { stopBall(t); return; }
+  }
+  if ((!isSlope(t) && s < 0.04) || (isSlope(t) && ball.slowT > 8)) stopBall(t);
 }
 function stopBall(t) {
   ball.vx = ball.vy = 0; ball.moving = false;
@@ -1713,7 +1724,7 @@ function shoot(nx, ny, pw) {
   ball.shotX = ball.x; ball.shotY = ball.y;
   const v = fx.maxv * pw;
   ball.vx = nx * v; ball.vy = ny * v; ball.moving = true;
-  ball.boost = null; ball.whirlT = 0;
+  ball.boost = null; ball.whirlT = 0; ball.slowT = 0; ball.winT = 0; ball.winX = ball.x; ball.winY = ball.y;
   if (armed && perksOn() && player.boost[armed] > 0) { ball.boost = armed; player.boost[armed]--; savePlayer(); }
   armed = null;
   strokes++; shotLog.push(1); saveProg();
