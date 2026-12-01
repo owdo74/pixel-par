@@ -1659,6 +1659,8 @@ function bowl(map, cx, cy, out) {
 const stripe = (map, ch, test) => map.map((row, r) => [...row].map((t, c) => t === '.' && test(c, r) ? ch : t).join(''));
 // A line of n diagonal wall tiles going up-right (D, '/') or down-right (C, '\')
 const slat = (ch, c, r, n = 3) => Array.from({ length: n }, (_, k) => [ch, c + k, ch === 'D' ? r - k : r + k]);
+// A jumbled but fixed pick from 0-7 for each 2 x 2 patch (Side Notches' arrows point every which way)
+const mix = (a, b) => (a * a * 3 + b * b * 5 + a * b * 7 + a + 2 * b) % 8;
 
 const FUNHOUSE = [
   { name: 'ROLL DOWN', par: 3, map: [
@@ -1670,24 +1672,24 @@ const FUNHOUSE = [
     "#vvvvvvvvvvvvvvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
-    "#vvvvvvvC####Dvvvvv#",
+    "#vvvvvvvD####Cvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
-    "#vvC###Dvvvvvvvvvvv#",
+    "#vvD###Cvvvvvvvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
-    "#vvvvvvvvvvvvC###Dv#",
+    "#vvvvvvvvvvvvD###Cv#",
     "#vvvvvvvvvvvvvvvvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
     "#vvvvvovvvvvovvvvvv#",
     "#vvvvvvvvvvvvvovvvv#",
     "#vvvvvvvvvvvvvvvvvv#",
-    "#vvvvvvvvvvCvvvvDvv#",
-    "#vvvvvvvvvvvCvvDvvv#",
-    "#wwwwwwwwwww#vv#www#",
-    "#wwwwwwwwwww#..#www#",
-    "#wwwwwwwwwww#H.#www#",
-    "#wwwwwwwwwww#..#www#",
+    "#vvCvvvvDvvCvvvvDvv#",
+    "#vvvCvvDvvvvCvvDvvv#",
+    "#www#bb#wwww#vv#www#",
+    "#www#..#wwww#..#www#",
+    "#www#H.#wwww#H.#www#",
+    "#www#ss#wwww#..#www#",
     "####################" ]},
   { name: 'TWIN POCKETS', par: 3, slopeK: 1.5, map: [
     "####################",
@@ -1744,43 +1746,45 @@ const FUNHOUSE = [
     "####...............#",
     "#...........S......#",
     "#..................#",
-    "####################" ], '9', (c, r) => (c + r) % 3 === 0), '9', () => false) },
+    "####################" ], '9', () => false), '9', () => false).map((row, r) => r >= 22 ? row : [...row].map((t, c) => t === '.'
+    ? '><^v7913'[mix(Math.floor(c / 2), Math.floor(r / 2))] : t).join('')) },
   { name: 'ISLAND PATHS', par: 5, map: build('w', [
     ['.', 2, 2, 18, 4], ['.', 2, 9, 18, 11], ['.', 9, 16, 18, 18], ['.', 2, 23, 11, 25],
     ['.', 2, 2, 4, 25], ['.', 9, 9, 11, 25], ['.', 16, 2, 18, 11], ['.', 16, 16, 18, 25],
     ['.', 5, 5, 7, 5], ['.', 6, 6, 8, 6], ['.', 7, 7, 9, 7], ['.', 8, 8, 10, 8],
     ['s', 9, 2], ['s', 16, 9], ['s', 2, 16], ['s', 9, 16], ['s', 9, 23], ['s', 16, 16],
     ['S', 2, 2], ['H', 17, 24] ]) },
-  { name: 'BOWLS', par: 3, map: [[5, 8], [10, 13], [15, 17], [5, 19]].reduce((m, [x, y]) => bowl(m, x, y), bowl(build('.', [
+  { name: 'BOWLS', par: 3, map: [[5, 8], [10, 13], [15, 17], [5, 19], [3, 14]].reduce((m, [x, y]) => bowl(m, x, y), bowl(build('.', [
     ['#', 1, 11, 3, 11], ['#', 16, 10, 18, 10], ['s', 8, 18, 11, 19], ['s', 1, 1, 3, 2],
+    ['w', 5, 8], ['w', 10, 13], ['w', 15, 17], ['w', 5, 19], ['w', 3, 14],
     ['H', 14, 5], ['S', 9, 24] ]), 14, 5, true)) },
   { name: 'HILLTOP', par: 3, map: bowl(build('.', [
     ...slat('D', 3, 8), ...slat('D', 9, 6), ...slat('D', 14, 4), ...slat('D', 6, 14), ...slat('D', 12, 12), ...slat('D', 4, 21), ...slat('D', 9, 20),
     ['w', 18, 22, 18, 25], ['w', 17, 23, 17, 25], ['w', 16, 24, 16, 25], ['w', 15, 25],
     ['s', 17, 1, 18, 1], ['s', 18, 2], ['s', 1, 25, 2, 25], ['s', 1, 24],
     ['H', 14, 19], ['S', 3, 3] ]), 14, 19, true) },
-  { name: 'BUMPER ALLEY', par: 4, map: build('.', [
-    ['o', 5, 4, 5, 25], ['o', 10, 1, 10, 18], ['o', 14, 8, 14, 25],
-    ['o', 7, 13], ['o', 9, 13], ['o', 7, 15], ['o', 9, 15],
-    ['v', 6, 5, 9, 7], ['^', 11, 15, 13, 17], ['v', 15, 9, 18, 11],
+  { name: 'LOG ALLEY', par: 4, map: build('.', [
+    ['#', 5, 4, 5, 25], ['#', 10, 1, 10, 18], ['#', 14, 8, 14, 25],
+    ['v', 6, 4, 9, 18], ['^', 11, 8, 13, 18], ['v', 15, 8, 18, 21],
+    ['#', 7, 13, 9, 13], ['#', 7, 15], ['#', 9, 15], ['.', 8, 14], ['#', 15, 22, 16, 22], ['s', 15, 23, 18, 23],
     ['H', 8, 14], ['H', 16, 24], ['S', 2, 24] ]) },
   { name: 'SPIRAL LANES', par: 3, map: [
     "####################",
     "#>>>>>>>>>>>>>>>>>v#",
     "#^################v#",
-    "#^#>>>>>>>>>>>>>v#v#",
+    "#^#>>>>>>k>>>>>>v#v#",
     "#^#^############v#v#",
     "#^#^#>>>>>>>>>v#v#v#",
     "#^#^#^########v#v#v#",
     "#^#^#^#wwwwww#v#v#v#",
-    "#^#^#^#wwwwww#v#v#v#",
-    "#^#^#^#ww..ww#v#v#v#",
-    "#^#^#^#ww..ww#v#v#v#",
-    "#^#^#^#wwwwww#v#v#v#",
-    "#^#^#^#wwwwww#v#v#v#",
-    "#^#^#^#wwwwww#v#v#v#",
-    "#^#^#^#wwwwww#v#v#v#",
-    "#^#^#^########v#v#v#",
+    "#^#^#^#wssssw#v#v#v#",
+    "#^#^#^#ws..sw#v#k#v#",
+    "#^#k#^#ws.Hsw#v#v#v#",
+    "#^#^#^#ws..sw#v#v#v#",
+    "#^#^#^#wssssbkv#v#v#",
+    "#^#^#^#wwwwww###v#v#",
+    "#^#^#^#wwwwww###v#v#",
+    "#^#^#^##########v#v#",
     "#^.^.^...##ssssssss#",
     "#........##ssssssss#",
     "#........##ssssssss#",
@@ -1794,8 +1798,9 @@ const FUNHOUSE = [
     "####################" ]},
   { name: 'CHOICES', par: 3, map: build('.', [
     ['w', 6, 11, 13, 17], ['.', 7, 12, 12, 16], ['b', 9, 17], ['o', 8, 14],
-    ['s', 1, 4, 4, 5], ['#', 5, 1, 5, 5],
+    ['w', 1, 4, 3, 4], ['#', 5, 1, 5, 5],
     ['v', 14, 3, 18, 7],
+    ['#', 15, 1, 15, 2], ['#', 15, 3, 18, 3], ['k', 17, 3], ['w', 13, 1, 14, 2],
     ['H', 2, 2], ['H', 17, 2], ['H', 10, 13], ['S', 9, 23] ]) },
   { name: 'DRIFT', par: 3, map: stripe(stripe(build('.', [
     ['#', 1, 1, 8, 2], ['#', 11, 1, 18, 2], ['A', 8, 2], ['B', 11, 2],
@@ -1813,7 +1818,8 @@ const FUNHOUSE = [
     ['H', 12, 2], ['S', 3, 2] ]) },
   { name: 'SLATS', par: 3, map: bowl(build('.', [
     ...slat('D', 3, 9), ...slat('D', 11, 6), ...slat('C', 7, 13), ...slat('D', 14, 11), ...slat('C', 3, 17), ...slat('D', 10, 21),
-    ['s', 17, 1, 18, 1], ['s', 18, 2], ['s', 1, 25, 2, 25], ['s', 1, 24],
+    ['s', 1, 25, 2, 25], ['s', 1, 24],
+    ['<', 6, 2, 17, 3], ['b', 5, 2, 5, 3], ['w', 5, 1], ['w', 5, 4], ['w', 1, 5, 5, 5], ['s', 1, 4, 4, 4], ['H', 2, 2],
     ['H', 14, 16], ['S', 4, 23] ]), 14, 16, true) },
   { name: 'FOUR PADS', par: 5, map: [[15, 21], [4, 21], [4, 4]].reduce((m, [x, y]) => bowl(m, x, y), build('w', [
     ['.', 2, 2, 6, 6], ['.', 13, 2, 17, 6], ['.', 2, 19, 6, 23], ['.', 13, 19, 17, 23],
@@ -1822,12 +1828,12 @@ const FUNHOUSE = [
     ['s', 8, 10, 11, 14], ['H', 9, 12], ['S', 15, 3] ])) },
   { name: 'MAZE OF CUPS', par: 4, map: [
     "####################",
-    "#..H#..............#",
+    "#w.H#..............#",
     "#...#..............#",
-    "#...#...######.....#",
-    "#...#...#....#.....#",
-    "#.......#.H..#.....#",
-    "#.......#....#.....#",
+    "#sss#...######.....#",
+    "#sss#...#...w#.....#",
+    "#.......#.H.w#.....#",
+    "#.......#.k..#.....#",
     "#####...##.###..####",
     "#..............#...#",
     "#..............#...#",
@@ -1836,11 +1842,11 @@ const FUNHOUSE = [
     "#...#wwwww#........#",
     "#...#######........#",
     "#...........####...#",
-    "#...........#..#...#",
-    "####........#H.#...#",
-    "#...........#..#...#",
+    "#...........#.s#...#",
+    "####........#Hs#...#",
+    "#...........#.s#...#",
     "#...........#.##...#",
-    "#...#####..........#",
+    "#...#####..x..x....#",
     "#...#...#..........#",
     "#...#...#....#######",
     "#.......#..........#",
@@ -1857,44 +1863,50 @@ const FUNHOUSE = [
   { name: 'BUMPER SNAKE', par: 4, map: build('.', [
     ['o', 1, 18, 14, 18], ['o', 5, 12, 18, 12], ['o', 1, 6, 14, 6],
     ['o', 15, 2], ['o', 17, 2], ['o', 15, 4], ['o', 17, 4],
-    ['>', 8, 22, 12, 22], ['<', 8, 15, 11, 15], ['>', 6, 9, 9, 9],
+    ['>', 5, 20, 17, 24], ['<', 2, 13, 17, 17], ['>', 2, 7, 16, 11], ['s', 17, 19, 18, 25], ['s', 1, 13, 1, 17], ['s', 17, 7, 18, 11],
     ['H', 16, 3], ['S', 3, 23] ]) },
   { name: 'GRAND SLOPE', par: 4, map: bowl(build('.', [
     ['v', 1, 8, 18, 18],
-    ['C', 3, 14], ['#', 4, 14, 6, 14], ['D', 7, 14], ['C', 11, 11], ['#', 12, 11, 14, 11], ['D', 15, 11],
-    ['k', 1, 6, 9, 6], ['w', 13, 2, 13, 5], ['w', 14, 5, 18, 5],
+    ['D', 3, 14], ['#', 4, 14, 6, 14], ['C', 7, 14], ['D', 11, 11], ['#', 12, 11, 14, 11], ['C', 15, 11],
+    ['k', 1, 6, 9, 6], ['w', 13, 2, 13, 5], ['w', 14, 5, 18, 5], ['b', 15, 5, 16, 5],
     ['w', 1, 10, 1, 18], ['w', 18, 10, 18, 18], ['s', 7, 20, 12, 20],
     ['H', 5, 3], ['H', 16, 3], ['S', 9, 23] ]), 5, 3, true) },
 ];
 // Extra smash blocks and hazards, added after play-testing with the par robot
 const put = (map, ops) => { const g = map.map(r => [...r]); for (const [ch, c0, r0, c1 = c0, r1 = r0] of ops) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) g[r][c] = ch; return g.map(r => r.join('')); };
 const TWEAKS = {
-  'ROLL DOWN': [['k', 13, 22, 14, 23], ['.', 3, 2], ['S', 16, 2]],
-  'TWIN POCKETS': [['k', 11, 16]],
+  'ROLL DOWN': [['k', 13, 22, 14, 24], ['H', 13, 25], ['k', 5, 23, 6, 24], ['H', 5, 25], ['.', 6, 25], ['.', 3, 2], ['S', 16, 2]],
+  // pockets two tiles deep, each with a pair of bricks inside the mouth
+  'TWIN POCKETS': [['#', 3, 11], ['.', 4, 11], ['<', 5, 11, 7, 11], ['.', 8, 11], ['#', 3, 12, 7, 12], ['C', 8, 12], ['k', 6, 10, 6, 11],
+    ['>', 12, 17, 14, 17], ['.', 15, 17], ['#', 16, 17], ['.', 11, 17], ['#', 12, 18, 16, 18], ['D', 11, 18], ['k', 13, 16, 13, 17]],
   'SIDE NOTCHES': [['k', 16, 6], ['k', 3, 20]],
-  'BOWLS': [['#', 3, 15, 18, 15]],
+  'BOWLS': [['#', 5, 15, 18, 15]],
   'SPIRAL LANES': [['w', 11, 20, 16, 21], ['.', 16, 23], ['H', 12, 23]],
-  'CHOICES': [['k', 1, 3, 4, 3], ['k', 14, 3, 18, 3], ['w', 9, 17], ['b', 10, 11]],
+  'CHOICES': [['w', 9, 17], ['b', 10, 11]],
   'DRIFT': [['#', 1, 3, 8, 3], ['#', 11, 3, 18, 3], ['A', 8, 3], ['B', 11, 3], ['#', 8, 2], ['#', 11, 2], ['k', 9, 2, 10, 3], ['.', 10, 1],
-    ['w', 1, 13, 6, 13], ['w', 13, 13, 18, 13]],
+    ['s', 2, 13, 5, 13], ['s', 14, 13, 17, 13]],
   'ICE HOLES': [['w', 16, 3], ['w', 18, 3], ['w', 14, 15], ['w', 16, 17], ['w', 10, 20], ['w', 12, 18], ['i', 11, 19]],
-  'CLIFFSIDE': [['x', 10, 9, 15, 9], ['w', 12, 21, 16, 23]],
-  'SLATS': [['k', 12, 14, 16, 14], ['k', 12, 18, 16, 18], ['k', 12, 15, 12, 17], ['k', 16, 15, 16, 17]],
-  'FOUR PADS': [['.', 13, 7, 16, 18], ['.', 7, 20, 12, 23], ['.', 2, 7, 5, 18]],
+  'CLIFFSIDE': [['s', 11, 9, 14, 9], ['w', 12, 21, 16, 23]],
+  'SLATS': [['k', 4, 2, 4, 3], ['k', 12, 14, 16, 14], ['k', 12, 18, 16, 18], ['k', 12, 15, 12, 17], ['k', 16, 15, 16, 17]],
+  'FOUR PADS': [['.', 13, 7, 16, 18], ['.', 7, 20, 12, 23], ['.', 2, 7, 5, 18], ['b', 6, 11, 7, 13], ['b', 12, 12]],
   'HEART': [['k', 8, 5, 9, 8], ['k', 10, 10, 11, 11], ['#', 1, 15, 6, 15], ['k', 10, 12, 10, 16]],
-  'GRAND SLOPE': [['k', 10, 6, 12, 6]],
+  'GRAND SLOPE': [['k', 10, 6, 12, 6], ['w', 14, 4, 18, 4], ['b', 15, 4, 16, 4], ['.', 1, 6]],
 };
 // Pars from the par robot (its median over 7 rounds, after the tweaks above)
-const FUN_PAR = { 'ROLL DOWN': 3, 'TWIN POCKETS': 4, 'SIDE NOTCHES': 4, 'ISLAND PATHS': 5, 'BOWLS': 3, 'HILLTOP': 4, 'BUMPER ALLEY': 4, 'SPIRAL LANES': 3, 'CHOICES': 4,
-  'DRIFT': 4, 'ICE HOLES': 3, 'CLIFFSIDE': 4, 'SLATS': 4, 'FOUR PADS': 5, 'MAZE OF CUPS': 3, 'HEART': 4, 'BUMPER SNAKE': 4, 'GRAND SLOPE': 5 };
+const FUN_PAR = { 'ROLL DOWN': 3, 'TWIN POCKETS': 4, 'SIDE NOTCHES': 5, 'ISLAND PATHS': 6, 'BOWLS': 4, 'HILLTOP': 3, 'LOG ALLEY': 3, 'SPIRAL LANES': 3, 'CHOICES': 3,
+  'DRIFT': 4, 'ICE HOLES': 3, 'CLIFFSIDE': 3, 'SLATS': 3, 'FOUR PADS': 4, 'MAZE OF CUPS': 4, 'HEART': 3, 'BUMPER SNAKE': 3, 'GRAND SLOPE': 4 };
 FUNHOUSE.forEach((L, i) => {
   if (TWEAKS[L.name]) L.map = put(L.map, TWEAKS[L.name]);
   L.par = FUN_PAR[L.name];
   L.theme = (i * 2 + 1) % 7;
+  L.bounce = 0.15;   // livelier walls all round the Funhouse
+  L.triDiag = true;  // diagonal walls are solid triangles (no gaps to get stuck in)
 });
-// Four Pads: the pads float in the sea (the space round them is the edge of the course, not water)
-{ const L = FUNHOUSE.find(l => l.name === 'FOUR PADS'); L.map = L.map.map(r => r.replace(/w/g, ' ')); L.theme = 7; }
+// Springy bricks (they kick the ball back and take two knocks) where the slopes keep sending it back at them
+for (const n of ['ROLL DOWN', 'SPIRAL LANES']) FUNHOUSE.find(l => l.name === n).springy = true;
+FUNHOUSE.find(l => l.name === 'FOUR PADS').theme = 7;   // the pads sit out in the sea
 FUNHOUSE.find(l => l.name === 'GRAND SLOPE').slopeK = 0.6;
+// end of Funhouse
 
 const COURSES = [
   { name: 'CLASSIC', blurb: 'Windmills and bricks', holes: LEVELS, col: '#2fbf71', edge: '#1c8a4f' },
@@ -2547,7 +2559,12 @@ function tileAt(x, y) { return tile(Math.floor(x / TS), Math.floor(y / TS)); }
 function solid(t) { return t === ' ' || t === '#' || t === 'k' || t === 'j'; }
 const isBrick = t => t === 'k' || t === 'j';
 // A brick knocked hard enough cracks (k -> j), and a cracked one breaks away
+let springy = false, triDiag = false, ballSteps = 0;
 function hitBrick(c, r) {
+  if (springy && grid[r][c] === 'k' && ballSteps - (hitBrick.last || -99) > 6) {   // springy bricks crack first
+    hitBrick.last = ballSteps; grid[r][c] = 'j'; courseDirty(); if (!botting) sfx('thud', 0.6); return;
+  }
+  if (springy && ballSteps - (hitBrick.last || -99) <= 6) return;   // one knock per bounce
   grid[r][c] = '.'; courseDirty();   // one good knock and it's gone
   if (!botting) {
     for (let i = 0; i < 12; i++) particles.push({ x: c * TS + 4, y: r * TS + 4, vx: (Math.random() - 0.5) * 1.8, vy: -Math.random() * 1.6,
@@ -2584,6 +2601,9 @@ function load(i) {
   strokes = 0; aim = null; particles = []; toast = null; shotLog = []; armed = null; ball.boost = null;
   fx = effects(); floatUsed = false; holeCoins = 0;
   fx.slope *= L.slopeK || 1;   // some holes have steeper slopes
+  fx.rest += L.bounce || 0;    // livelier walls (Funhouse)
+  springy = !!L.springy;       // springy bricks: kick the ball back and take two knocks
+  triDiag = !!L.triDiag;       // diagonal tiles collide as solid triangles
   // Moving obstacles. Map coordinates are in tiles; rows get the same vertical offset as the map.
   movers = (L.movers || []).map(m => m.t === 'slide'
     ? { t: 'slide', x0: m.c * TS, y0: (m.r + off) * TS, w: m.w * TS, h: m.h * TS,
@@ -2775,6 +2795,8 @@ function wallHit(nx, ny, pen) {
 //   A = top-left solid, B = top-right, C = bottom-left, D = bottom-right
 const DIAG = { A: [1, 1], B: [-1, 1], C: [1, -1], D: [-1, -1] };   // direction of the open side
 function isDiag(t) { return t === 'A' || t === 'B' || t === 'C' || t === 'D'; }
+// The solid triangle of each diagonal tile (pixel corners inside the tile, clockwise on screen)
+const DIAG_TRI = { A: [[0, 0], [8, 0], [0, 8]], B: [[0, 0], [8, 0], [8, 8]], C: [[0, 0], [8, 8], [0, 8]], D: [[8, 0], [8, 8], [0, 8]] };
 const SQ = Math.SQRT1_2;
 
 function collideTiles() {
@@ -2782,12 +2804,30 @@ function collideTiles() {
   const r0 = Math.floor((ball.y - R) / TS), r1 = Math.floor((ball.y + R) / TS);
   for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
     const t = tile(c, r), rx = c * TS, ry = r * TS;
-    if (isDiag(t)) {
+    if (isDiag(t) && !triDiag) {
+      // classic diagonal: only the slanted face (kept as it was, so the daily pars stay the same)
       const [ox, oy] = DIAG[t], nx = ox * SQ, ny = oy * SQ;
-      // a point on the diagonal: the tile centre
       const s = (ball.x - (rx + TS / 2)) * nx + (ball.y - (ry + TS / 2)) * ny;   // distance on the open side
       const along = (ball.x - (rx + TS / 2)) * -ny + (ball.y - (ry + TS / 2)) * nx;
       if (s < R && s > -TS && Math.abs(along) <= TS * SQ) wallHit(nx, ny, R - s);
+      continue;
+    }
+    if (isDiag(t)) {
+      // Funhouse diagonal: the solid half is a real triangle, so its square sides and ends are solid too
+      const P = DIAG_TRI[t].map(([x, y]) => [rx + x, ry + y]);
+      let best = 1e9, bx = 0, by = 0, inside = true, ie = 1e9, inx = 0, iny = 0;
+      for (let e = 0; e < 3; e++) {
+        const [x1, y1] = P[e], [x2, y2] = P[(e + 1) % 3], ex = x2 - x1, ey = y2 - y1, len = Math.hypot(ex, ey);
+        const onx = ey / len, ony = -ex / len;   // outward normal (vertices go clockwise on screen)
+        const sd = (ball.x - x1) * onx + (ball.y - y1) * ony;
+        if (sd > 0) inside = false;
+        if (-sd < ie) { ie = -sd; inx = onx; iny = ony; }
+        const k = Math.max(0, Math.min(1, ((ball.x - x1) * ex + (ball.y - y1) * ey) / (len * len)));
+        const qx = ball.x - (x1 + ex * k), qy = ball.y - (y1 + ey * k), d = Math.hypot(qx, qy);
+        if (d < best) { best = d; bx = qx; by = qy; }
+      }
+      if (inside) wallHit(inx, iny, ie + R);
+      else if (best < R && best > 0) wallHit(bx / best, by / best, R - best);
       continue;
     }
     if (!solid(t)) continue;
@@ -2807,6 +2847,11 @@ function collideTiles() {
     if (d >= R) continue;
     const knock = -(ball.vx * dx + ball.vy * dy) / d;
     wallHit(dx / d, dy / d, R - d);
+    if (isBrick(t) && springy && knock > 0.2) {
+      // springy brick: send the ball back off it at a good pace
+      const nx = dx / d, ny = dy / d, out = ball.vx * nx + ball.vy * ny, want = Math.min(fx.maxv, Math.max(1.5, knock * 1.05));
+      if (out < want) { ball.vx += (want - out) * nx; ball.vy += (want - out) * ny; }
+    }
     if (isBrick(t) && knock > 0.35) hitBrick(c, r);
   }
 }
@@ -2838,6 +2883,7 @@ function collideBumpers() {
 }
 
 function stepBall() {
+  ballSteps++;
   const ox = ball.x, oy = ball.y;
   const sp = Math.hypot(ball.vx, ball.vy);
   const n = Math.min(16, Math.max(1, Math.ceil(sp / 0.5)));

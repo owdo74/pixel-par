@@ -60,7 +60,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 - **Classic** (par 63): the original 18 (`LEVELS`).
 - **Lagoon** (par 76): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
 - **Labyrinth** (par 81): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
-- **Funhouse** (par 70): slope fields, bowls and hills, bumper walls, and holes with several cups (`FUNHOUSE`).
+- **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
 
 Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
 20 x 27 holes and add it to `COURSES`. Pars come from the par robot (`botShots`).

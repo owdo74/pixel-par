@@ -3,7 +3,7 @@
 // When you release a new version of the game, bump CACHE_VERSION.
 // Players get the update the next time they open the game while online
 // (the game is served from the cache immediately and refreshed in the background).
-const CACHE_VERSION = 'pixelpar-v15';
+const CACHE_VERSION = 'pixelpar-v16';
 
 const FILES = [
   './',
