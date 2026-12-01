@@ -60,9 +60,17 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 - **Classic** (par 63): the original 18 (`LEVELS`).
 - **Lagoon** (par 76): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
 - **Labyrinth** (par 81): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
+- **Funhouse** (par 70): slope fields, bowls and hills, bumper walls, and holes with several cups (`FUNHOUSE`).
 
 Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
 20 x 27 holes and add it to `COURSES`. Pars come from the par robot (`botShots`).
+
+Map tiles worth knowing when designing holes:
+
+- A hole can have **several cups** (more than one `H`); sinking into any of them finishes the hole.
+- Slopes push the way they point: `>` `<` `^` `v`, plus the diagonals `7` `9` `1` `3` (as on a number pad, so `7` pushes up-left).
+- Funhouse helpers: `build()` draws a map from boxes, `bowl()` puts a ring of slopes round a spot (a bowl, or a hill with `out = true`),
+  `stripe()` makes striped slope fields and `slat()` draws a line of diagonal wall.
 
 ## Daily Round
 
