@@ -58,7 +58,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 **PLAY ROUND** asks which course to play, and **HOLE SELECT** has a tab for each one:
 
 - **Classic** (par 63): the original 18 (`LEVELS`).
-- **Lagoon** (par 67): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
+- **Lagoon** (par 76): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
 - **Labyrinth** (par 81): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
 
 Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
