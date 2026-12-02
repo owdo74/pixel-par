@@ -58,12 +58,12 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 **PLAY ROUND** asks which course to play, and **HOLE SELECT** has a tab for each one:
 
 - **Classic** (par 59): the original 18 hole names and ideas, rebuilt in the newer style: shaped holes, corner arrows, logs, bricks and several cups, with one windmill kept (`CLASSIC_NEW`, loaded into `LEVELS`). Reworked holes save their bests under new keys (`key` on a course, `bestKey` on a hole), so old records for the same names start fresh.
-- **Lagoon** (par 64): islands in a sea you can fall into, bridges, currents, whirlpools, teleporters and springs, rebuilt in the newer style (`LAGOON_NEW`, loaded into `LAGOON`).
-- **Labyrinth** (par 81): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
+- **Lagoon** (par 66): islands in a sea you can fall into, bridges, currents, whirlpools, teleporters and springs, rebuilt in the newer style (`LAGOON_NEW`, loaded into `LAGOON`).
+- **Labyrinth** (par 72): mazes, gates, trapdoors and tunnels, rebuilt in the newer style with conveyors, spring corners, teleporters, glue and bricks (`LABYRINTH_NEW`, loaded into `LABYRINTH`).
 - **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
-- **Gadgets** (par 62): teleporters, glue, conveyor spirals, ice gates and brick vaults (`GADGETS`).
+- **Gadgets** (par 63): teleporters, glue, conveyor spirals, ice gates and brick vaults (`GADGETS`).
 - **Factory** (par 58): sliding pistons, spinning bars, a turnstile, pits, whirlpools and log slaloms (`FACTORY`).
-- **Christmas** (par 59): snowdrifts, presents to knock through, chimney teleporters, sleigh-run conveyors, and holes shaped like a tree, a snowman, a star and a gingerbread house (`CHRISTMAS`). Its themes (`candy`, `holly`, `gingerbread`) turn sand into snow, bricks into presents, logs into trees and teleporters into chimneys.
+- **Christmas** (par 60): snowdrifts, presents to knock through, chimney teleporters, sleigh-run conveyors, and holes shaped like a tree, a snowman, a star and a gingerbread house (`CHRISTMAS`). Its themes (`candy`, `holly`, `gingerbread`) turn sand into snow, bricks into presents, logs into trees and teleporters into chimneys.
 
 Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
 20 x 27 holes and add it to `COURSES`. Pars come from the par robot (`botShots`).
@@ -71,6 +71,7 @@ Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, mak
 Map tiles worth knowing when designing holes:
 
 - A hole can have **several cups** (more than one `H`); sinking into any of them finishes the hole.
+- On every course (not the daily holes) the dark space round a shaped hole is a drop: roll off the edge and the ball goes back to where you hit it from, one shot added (`edgeFall`). Use `rim(map)` to wall a shape in instead.
 - `T` is a pair of teleporters and `U` a second pair (they glow teal). `g` is glue: the ball sticks fast.
 - `O` is a round log: a soft post the ball dribbles off instead of bouncing away (unlike the red `o` bumper).
 - Springs: `P` is a round spring post and `Q` `W` `Z` `X` are spring corners (diagonal walls like `A` `B` `C` `D`, striped purple and white). They fire the ball back off faster than it hit them.
