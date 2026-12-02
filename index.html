@@ -37,6 +37,7 @@ const W = 160, H = 256, TS = 8, COLS = 20, ROWS = 30, OY = 16;
 const R = 2;          // ball radius
 const HOLE_R = 3;     // cup radius
 const BR = 3;         // bumper radius
+const SPR = 4.5;      // spring post radius
 const MAXV = 5;       // max shot speed (px / frame)
 const AIM_MAX = 40;   // drag distance for full power
 const SLOPE = 0.045;  // slope acceleration
@@ -186,380 +187,7 @@ const ISLE_BOT = ["C..................D", " C................D ", "  C..........
 const isle = (top, mid, bot) => [...(top || ISLE_TOP), ...mid.map(r => '#' + r + '#'), ...(bot || ISLE_BOT)];
 const iceRows = (rows, a, b) => rows.map((r, i) => i >= a && i <= b ? r.replace(/\./g, 'i') : r);
 
-const LAGOON = [
-  { name: 'SANDY START', par: 4, map: isle(null, [
-    "..H.....o.........",
-    "..................",
-    "wwwwwwwwwwwww.....",
-    "wwwwwwwwwwwww.....",
-    "..............V...",
-    "ss................",
-    "ss.........wwwwwww",
-    "..................",
-    "....o.............",
-    "........ss........",
-    ".......ssss....o..",
-    "........ss........",
-    "wwwwwwwwww........",
-    "..................",
-    "..................",
-    "....o........o....",
-    "rrr............rrr",
-    "..................",
-    ".........S........" ])},
-  { name: 'DIAMOND', par: 3, map: [
-    "        ####        ",
-    "       A....B       ",
-    "      A......B      ",
-    "     A..w..w..B     ",
-    "    A..w.H..w..B    ",
-    "   A...w....w...B   ",
-    "  A.....wwww.....B  ",
-    " A................B ",
-    "A..................B",
-    "#..................#",
-    "#........DC........#",
-    "#.......D##C.......#",
-    "#.......B##A.......#",
-    "#........BA........#",
-    "#..................#",
-    "#...o..........o...#",
-    "#..................#",
-    "#..................#",
-    "C..................D",
-    " C................D ",
-    "  C......S.......D  ",
-    "   C............D   ",
-    "    C..........D    ",
-    "     C........D     ",
-    "      C......D      ",
-    "       C....D       ",
-    "        ####        " ]},
-  { name: 'CAUSEWAY', par: 5, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A.......H........B ", ISLE_TOP[3]], [
-    "..................",
-    "wwwwwwwwwww....###",
-    "wwwwwwwwwww....###",
-    "wwwwwwwwwww....###",
-    "###.............##",
-    "###.............##",
-    "###.............##",
-    "###....wwwwwwwwwww",
-    "###....wwwwwwwwwww",
-    "###....wwwwwwwwwww",
-    "###...........wwww",
-    "###...........wwww",
-    "###...........wwww",
-    "wwwwwwwww.....wwww",
-    "wwwwwwwww.....wwww",
-    "wwwwwwwww.....wwww",
-    "..................",
-    "..................",
-    "..........S......." ])},
-  { name: 'RING ROAD', par: 4, map: isle(null, [
-    "..................",
-    "...wwwwwbbwwwww...",
-    "...w..........w...",
-    "...w..........w...",
-    "...w....H.....w...",
-    "...w..........w...",
-    "...w...o..o...w...",
-    "...w..........w...",
-    "...wwwwwwwwwwww...",
-    "..................",
-    "iiiiiiiiiiiiiiiiii",
-    "iiiiiiiiiiiiiiiiii",
-    "..................",
-    ".....##....##.....",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".........S........" ])},
-  { name: 'TWIN ISLES', par: 5, map: isle(null, [
-    "..................",
-    "..........kkkkk...",
-    "......V.....H.k...",
-    "..T.......k...k...",
-    "..........kkkkk...",
-    "wwwwwwwwwwwwwwwwbw",
-    "wwwwwwwwwwwwwwwwbw",
-    "wwwwwwwwwwwwwwwwbw",
-    "wwwwwwwwwwwwwwwwbw",
-    "wwwwwwwwwwwwwwwwbw",
-    "wwwwwwwwwwwwwwwwbw",
-    "..................",
-    "..........w.w.....",
-    "...........T......",
-    "..........w.w.....",
-    "....o........o....",
-    "..................",
-    "..................",
-    "........S........." ])},
-  { name: 'THE COVE', par: 5, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A.........k.H.k..B ", ISLE_TOP[3]], [
-    ".......wwwwwww....",
-    "..o...wwwwwwwww...",
-    ".....wwwwwwwwwww..",
-    "###..wwwwwwwwwwww.",
-    ".....wwwwwwwwwwwww",
-    ".....wwwwwwwwwwwww",
-    "..###wwwwwwwwwwwww",
-    ".....wwwwwwwwwwwww",
-    "......wwwwwwwwwwww",
-    ".......wwwwwwwwwww",
-    "........wwwwwwwww.",
-    "....o.....wwwww...",
-    "..................",
-    "........kk........",
-    "...ss...kk........",
-    "........kk........",
-    "..................",
-    "..................",
-    "..............S..." ])},
-  { name: 'LIGHTHOUSE', par: 4, map: isle([ISLE_TOP[0], ISLE_TOP[1], ISLE_TOP[2], "A.......kkkk.......B"], [
-    "......#....#......",
-    "......#..H.#......",
-    "....V.######.V....",
-    "..................",
-    "..................",
-    "ww..............ww",
-    "ww...o......o...ww",
-    "..................",
-    "..................",
-    "..o............o..",
-    "..................",
-    "..................",
-    "....ww......ww....",
-    "....ss......ss....",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".........S........" ]),
-    posts: [ { x: 10.5, y: 11.5, r: 6 } ],
-    movers: [ { t: 'spin', x: 10.5, y: 15.5, len: 22, speed: 0.03 }, { t: 'spin', x: 10.5, y: 8.5, len: 12, speed: -0.045 } ]},
-  { name: 'THE REEF', par: 4, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A......V.........B ", "A....H.............B"], [
-    "..................",
-    "ww..ww....V...wwww",
-    "ww..ww........wwww",
-    "ww.....o......wwww",
-    "ww..o.......o.wwww",
-    "wwwww.....ww..wwww",
-    "wwwww.o...ww....ww",
-    "ww....o.........ww",
-    "ww.o......www...ww",
-    "ww.......www..o.ww",
-    "ww..ww..........ww",
-    "ww..ww.....o....ww",
-    "ww.o..........wwww",
-    "ww...........wwwww",
-    "ww.....o.....wwwww",
-    "ww...............w",
-    "ww..ww.......o...w",
-    "ww...............w",
-    "ww............S..w" ])},
-  { name: 'TIDE POOLS', par: 3, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A......H.........B ", ISLE_TOP[3]], [
-    "..................",
-    "......wwwww.......",
-    "..o...wwwww...o...",
-    "..................",
-    "ww........wwwwww..",
-    "ww........wwwwww..",
-    "..................",
-    "....wwwwww....ww..",
-    "....wwwwww....ww..",
-    "..................",
-    "ww......wwwwww..ww",
-    "ww......wwwwww..ww",
-    "..................",
-    "...wwwwwwww.......",
-    "...wwwwwwww.......",
-    "..................",
-    "........o.........",
-    "..................",
-    ".........S........" ])},
-  { name: 'THE JETTY', par: 4, slopeK: 1.6, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A.........V..kHk.B ", "A.............k....B"], [
-    "wwwwww......wwwwww",
-    "wwwwww>>>...wwwwww",
-    "wwwwww...<<<wwwwww",
-    "wwwwww>>>...wwwwww",
-    "wwwwww##....wwwwww",
-    "wwwwwwwbbbbwwwwwww",
-    "wwwwwwwbbbbwwwwwww",
-    "wwwwww....##wwwwww",
-    "wwwwww...<<<wwwwww",
-    "wwwwww>>>...wwwwww",
-    "wwwwww##....wwwwww",
-    "wwwwwwwbbbbwwwwwww",
-    "wwwww........wwwww",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".........S........" ])},
-  { name: 'SANDBAR', par: 4, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A.........H......B ", ISLE_TOP[3]], [
-    "ssssssss....ssssss",
-    "ssssssss....ssssss",
-    "ssss........ssssss",
-    "ssss....wwwwssssss",
-    "ssss....wwwwssssss",
-    "ssss..........ssss",
-    "sssssswwww....ssss",
-    "sssssswwww....ssss",
-    "sss...........ssss",
-    "sss....wwwwwssssss",
-    "sss....wwwwwssssss",
-    "sss..............s",
-    "sssssswwwwww.....s",
-    "sssssswwwwww.....s",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".........S........" ])},
-  { name: 'LAGOON LOOP', par: 5, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A....o.....o.....B ", ISLE_TOP[3]], [
-    ".....wwwwwwww.....",
-    ".o...wwwwwwww...o.",
-    ".....wwwwwwww.....",
-    "###..wwwwwwww.....",
-    ".....wwwwwwww..V..",
-    ".....wwwwwwww.....",
-    ".....wwwwwwww.....",
-    ".....wwwwwwww###..",
-    "sss..wwwwwwww.....",
-    "..V..wwwwwwww.....",
-    ".....wwwwwwww.....",
-    ".....wwwwwwww.....",
-    ".....wwwwwwww.ss..",
-    ".....wwwwwwww.....",
-    "..o..wwwwwwww.....",
-    ".....wwwwwwww.....",
-    ".....wwwwwwwwo....",
-    ".....wwwwwwww.....",
-    "..S..wwwwwwww..H.." ], ["C.....wwwwwwww.....D", " C....wwwwwwww....D ", "  C...wwwwwwww...D  ", "   ##############   "]),
-    movers: [ { t: 'slide', c: 1, r: 15, w: 2, h: 1, dc: 3, period: 120 } ]},
-  { name: 'WHIRL BAY', par: 5, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A.H..............B ", ISLE_TOP[3]], [
-    "..................",
-    "#########....#####",
-    "..................",
-    "..........V.......",
-    "..................",
-    "..................",
-    "#####....#########",
-    "..................",
-    ".......V..........",
-    "..................",
-    "..................",
-    "#########....#####",
-    "..................",
-    "...........V......",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".......S.........." ])},
-  { name: 'STEPPING STONES', par: 5, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A..............H.B ", ISLE_TOP[3]], [
-    "wwwwwwbbbbwwwwwwww",
-    "wwww..........wwww",
-    "wwww..........wwww",
-    "wwwwwwwwwwbbbbwwww",
-    "wwwwww..........ww",
-    "wwwwww..........ww",
-    "wwwwwwwbbbbwwwwwww",
-    "ww..........wwwwww",
-    "ww..........wwwwww",
-    "wwwwwbbbbwwwwwwwww",
-    "wwww..........wwww",
-    "wwww..........wwww",
-    "wwwwwwwbbbbwwwwwww",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "........S........." ])},
-  { name: 'CORAL MAZE', par: 4, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A.H..............B ", ISLE_TOP[3]], [
-    "wwwwwwwwwwwww.....",
-    "...o..............",
-    "..................",
-    "..............o...",
-    "..................",
-    ".....wwwwwwwwwwwww",
-    "..................",
-    "........o.........",
-    "..................",
-    "..................",
-    "wwwwwww.....wwwwww",
-    "..................",
-    "..o..........o....",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".........S........" ])},
-  { name: 'SHIPWRECK', par: 3, map: isle(null, [
-    ".....kkkkkkkk.....",
-    "....kk......kk....",
-    "....k...H....k....",
-    "....kk......kk....",
-    ".....kkkkkkkk.....",
-    "..................",
-    "..................",
-    "..................",
-    "ww..ww......ww..ww",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    "..................",
-    ".........S........" ]),
-    posts: [ { x: 5, y: 18, r: 3 }, { x: 15, y: 18, r: 3 } ]},
-  { name: 'CURRENTS', par: 4, map: isle([ISLE_TOP[0], ISLE_TOP[1], " A..............H.B ", "A..............o...B"], [
-    "..................",
-    "wwwww#<<<<<<<<wwww",
-    "wwwww#<<<<<<<<wwww",
-    "..................",
-    "..................",
-    "wwwww>>>>>>>>#wwww",
-    "wwwww>>>>>>>>#wwww",
-    "..................",
-    "..................",
-    "wwwwwwwww^^^^wwwww",
-    "wwwwwwwww^^^^wwwww",
-    "..................",
-    "..................",
-    "ww#<<<<<<<<wwwwwww",
-    "ww#<<<<<<<<wwwwwww",
-    "..................",
-    "..................",
-    "..................",
-    "..............S..." ])},
-  { name: 'TREASURE ISLAND', par: 5, map: isle(null, [
-    "..................",
-    "..wwwwwwwwwwwbbw..",
-    "..w............w..",
-    "..w.^^^^^^^^^^.w..",
-    "..w.<........>.w..",
-    "..w.<.H......>.w..",
-    "..w.<........>.w..",
-    "..w.vvvvvvvvvv.w..",
-    "..w............w..",
-    "..wwwwwwwwwwwwww..",
-    "..................",
-    "iiiiiiiiiiiiiiiiii",
-    "iiiiiiiiiiiiiiiiii",
-    "..................",
-    "...ss........ss...",
-    "..................",
-    ".o..............o.",
-    "..................",
-    ".........S........" ])},
-];
+const LAGOON = [];   // Lagoon: its holes are built further down (after the map helpers), see '// Lagoon (reworked)'
 
 // Labyrinth: cell mazes are drawn on a 5 x 6 grid of rooms (3 tiles wide, 1-tile walls)
 const LABYRINTH = [
@@ -1095,7 +723,6 @@ const LABYRINTH = [
     "####################" ],
     movers: [ { t: 'spin', x: 10, y: 16.5, len: 14, speed: 0.035 } ]},
 ];
-LAGOON.forEach((L, i) => { L.theme = 7 + (i % 2); });          // lagoon / reef
 LABYRINTH.forEach((L, i) => { L.theme = 9 + (i % 3); });       // stone / moss / crypt
 
 // Funhouse: slope fields, bowls and hills, diagonal slopes (7 9 1 3), bumper walls and holes with several cups.
@@ -1898,9 +1525,131 @@ CLASSIC_NEW.forEach((L, i) => {
 LEVELS.length = 0; LEVELS.push(...CLASSIC_NEW);
 // end of Classic
 
+// Lagoon (reworked): islands in a hazard sea (water you can fall in), bridges, currents (conveyors with corner arrows),
+// whirlpools, teleporters, and the new elastic springs: P is a round spring post, Q W Z X are spring corners.
+// paint(f): f(c, r) gives the tile for each square of the course, or nothing for the sea
+const paint = f => Array.from({ length: 27 }, (_, r) => Array.from({ length: 20 }, (_, c) =>
+  r >= 1 && r <= 25 && c >= 1 && c <= 18 ? (f(c, r) || 'w') : ' ').join(''));
+// smooth(map, spring): round off the stepped edges of an island with diagonal walls (or spring corners)
+const smooth = (map, spring) => {
+  const g = map.map(r => [...r]), out = (c, r) => { const t = (map[r] || '')[c]; return t === undefined || t === ' ' || t === 'w'; };
+  for (let r = 1; r <= 25; r++) for (let c = 1; c <= 18; c++) {
+    if (!'.sr'.includes(g[r][c])) continue;
+    const u = out(c, r - 1), d = out(c, r + 1), l = out(c - 1, r), rt = out(c + 1, r);
+    let k = null;
+    if (u && l && !d && !rt) k = spring ? 'Q' : 'A'; else if (u && rt && !d && !l) k = spring ? 'W' : 'B';
+    else if (d && l && !u && !rt) k = spring ? 'Z' : 'C'; else if (d && rt && !u && !l) k = spring ? 'X' : 'D';
+    if (k) g[r][c] = k;
+  }
+  return g.map(r => r.join(''));
+};
+const ell = (c, r, cx, cy, rx, ry) => ((c + 0.5 - cx) / rx) ** 2 + ((r + 0.5 - cy) / ry) ** 2;
+const ring = (cx, cy, r0, r1, t) => { const ops = []; for (let r = 1; r <= 25; r++) for (let c = 1; c <= 18; c++) { const d = Math.hypot(c + 0.5 - cx, r + 0.5 - cy); if (d >= r0 && d <= r1) ops.push([t, c, r]); } return ops; };
+// A 3 x 3 lane corner cut with spring corners
+const springCorner = (k, c, r) => corner(k, c, r).map(([t, cc, rr]) => [t === '#' ? '#' : { A: 'Q', B: 'W', C: 'Z', D: 'X' }[t], cc, rr]);
+const LAGOON_NEW = [
+  { name: 'SANDY START', map: put(paint((c, r) => { const e = ell(c, r, 10, 13.5, 7.6, 11.2); return e <= 1 ? (e > 0.72 ? 's' : '.') : null; }), [
+    ['P', 6, 9], ['P', 13, 15], ['O', 12, 7],
+    ['H', 9, 4], ['S', 9, 22] ]) },
+  { name: 'DIAMOND', map: put(smooth(paint((c, r) => Math.abs(c + 0.5 - 10) / 8.6 + Math.abs(r + 0.5 - 13.5) / 12.4 <= 1 ? '.' : null), true), [
+    ...ring(9.5, 13.5, 1.4, 2.6, 'w'), ['b', 9, 15, 9, 16], ['P', 5, 13], ['P', 14, 13],
+    ['H', 9, 13], ['S', 9, 23] ]) },
+  { name: 'CAUSEWAY', map: put(smooth(paint((c, r) => ell(c, r, 10, 21.5, 7.5, 4.2) <= 1 || ell(c, r, 10, 4.5, 7.5, 4.2) <= 1 || (Math.abs(c + 0.5 - 10) <= 2 && r >= 6 && r <= 20) ? '.' : null)), [
+    ['>', 8, 10, 11, 15], ['P', 5, 20], ['P', 14, 5], ['O', 12, 22],
+    ['H', 9, 3], ['S', 9, 22] ]) },
+  { name: 'RING ROAD', map: put(smooth(paint((c, r) => { const d = ell(c, r, 10, 13.5, 8.6, 12.2); return (d >= 0.42 && d <= 1) || d <= 0.1 ? '.' : null; })), [
+    ['b', 3, 13, 7, 13], ['P', 15, 8], ['P', 4, 19], ['O', 15, 19],
+    ['T', 9, 2], ['T', 11, 13],
+    ['H', 9, 13], ['S', 9, 24] ]) },
+  { name: 'TWIN ISLES', map: put(smooth(paint((c, r) => ell(c, r, 5, 13.5, 4.2, 11.6) <= 1 || ell(c, r, 15, 13.5, 4.2, 11.6) <= 1 ? '.' : null)), [
+    ['b', 8, 6, 11, 6], ['b', 8, 20, 11, 20], ['k', 2, 6, 7, 6], ['P', 15, 13], ['P', 5, 14],
+    ['H', 4, 3], ['H', 15, 3], ['S', 5, 23] ]) },
+  { name: 'THE COVE', map: put(smooth(paint((c, r) => ell(c, r, 10, 13.5, 8.6, 12.2) <= 1 && ell(c, r, 15, 13.5, 6, 7.5) > 1 ? '.' : null), true), [
+    ['s', 9, 2, 12, 3], ['O', 5, 13], ['P', 9, 8], ['P', 9, 19],
+    ['H', 13, 3], ['S', 13, 23] ]) },
+  { name: 'LIGHTHOUSE', map: build('.', [
+    ...ring(10, 6.5, 2.5, 4.2, '#'), ['.', 9, 9, 10, 10], ['.', 9, 8, 10, 8], ['w', 1, 1, 3, 4], ['w', 16, 1, 18, 4],
+    ['<', 1, 13, 18, 14], ['w', 1, 13, 2, 14], ['w', 4, 18, 6, 20], ['w', 13, 18, 15, 20],
+    ['P', 7, 11], ['P', 12, 11], ['O', 9, 17],
+    ['H', 9, 6], ['S', 9, 23] ]) },
+  { name: 'THE REEF', map: build('.', [
+    ['s', 1, 1, 1, 25], ['s', 18, 1, 18, 25],
+    ['r', 2, 7, 17, 8], ['w', 6, 7, 7, 8], ['r', 2, 13, 17, 14], ['w', 13, 13, 14, 14], ['r', 2, 19, 17, 20], ['w', 9, 19, 10, 20],
+    ['P', 4, 8], ['P', 12, 13], ['P', 7, 19], ['P', 15, 8], ['P', 3, 14],
+    ['H', 3, 2], ['H', 16, 3], ['S', 9, 24] ]), theme: 8 },
+  { name: 'TIDE POOLS', map: put(smooth(paint((c, r) => ell(c, r, 10, 13.5, 8.8, 12.4) <= 1 ? '.' : null)), [
+    ...pad(5, 6, 1.5, 'w'), ...pad(13, 8, 1.5, 'w'), ...pad(8, 13, 1.6, 'w'), ...pad(15, 17, 1.5, 'w'), ...pad(4, 19, 1.5, 'w'),
+    ['P', 10, 9], ['P', 11, 18], ['O', 6, 16],
+    ['H', 14, 4], ['H', 3, 13], ['S', 9, 23] ]) },
+  { name: 'THE JETTY', map: build('w', [
+    ['.', 1, 20, 18, 25], ['b', 8, 6, 11, 19], ['b', 4, 3, 15, 5],
+    ['O', 9, 12], ['O', 10, 8], ['O', 6, 22], ['P', 15, 22],
+    ['H', 4, 4], ['H', 15, 4], ['S', 9, 23] ]), theme: 8 },
+  { name: 'SANDBAR', map: put(smooth(paint((c, r) => { const dx = c + 0.5 - (3 + (25 - r) * 14 / 24); return Math.abs(dx) <= 2.7 ? (Math.abs(dx) < 1 ? 's' : '.') : null; }), true), [
+    ['P', 8, 15], ['P', 12, 8], ['O', 5, 20],
+    ['H', 16, 2], ['S', 2, 24] ]) },
+  { name: 'LAGOON LOOP', map: build('.', [
+    ['w', 5, 5, 14, 22], ['#', 2, 13, 4, 13],
+    ['>', 5, 23, 14, 25], ['9', 15, 23, 17, 25], ['^', 15, 5, 17, 22], ['7', 15, 2, 17, 4], ['<', 5, 2, 14, 4],
+    ...springCorner('A', 1, 1), ...springCorner('B', 18, 1), ...springCorner('D', 18, 25),
+    ['P', 3, 18], ['U', 3, 24], ['U', 9, 13], ['.', 8, 12, 10, 14],
+    ['H', 3, 8], ['S', 2, 22] ]), theme: 8 },
+  { name: 'WHIRL BAY', map: put(smooth(paint((c, r) => ell(c, r, 10, 13.5, 8.6, 12.2) <= 1 && !(c >= 8 && r >= 10 && r <= 17) ? '.' : null)), [
+    ['V', 8, 8], ['V', 8, 19], ['V', 6, 13], ['P', 3, 13], ['O', 13, 5],
+    ['H', 15, 6], ['S', 15, 21] ]) },
+  { name: 'STEPPING STONES', map: put(paint((c, r) => ell(c, r, 10, 21.5, 6, 3.6) <= 1 || ell(c, r, 4.5, 14, 3.2, 3) <= 1 || ell(c, r, 13, 11, 3.2, 3) <= 1 || ell(c, r, 8, 4.5, 5, 3.2) <= 1 ? '.' : null), [
+    ['b', 4, 16, 5, 18], ['b', 7, 12, 9, 13], ['b', 11, 6, 12, 8],
+    ['T', 14, 22], ['T', 13, 11], ['P', 6, 21], ['O', 8, 5],
+    ['H', 6, 4], ['S', 9, 22] ]) },
+  { name: 'CORAL MAZE', map: build('.', [
+    ['#', 4, 1, 4, 20], ['#', 8, 6, 8, 25], ['#', 12, 1, 12, 20], ['#', 16, 6, 16, 25],
+    ...springCorner('C', 1, 25), ...springCorner('D', 7, 25), ...springCorner('A', 5, 1), ...springCorner('B', 11, 1),
+    ...springCorner('C', 9, 25), ...springCorner('D', 15, 25), ...springCorner('A', 13, 1), ...springCorner('B', 18, 1),
+    ['r', 1, 10, 3, 11], ['w', 9, 12, 11, 13], ['r', 13, 16, 15, 17], ['P', 6, 14], ['P', 10, 8],
+    ['H', 17, 24], ['S', 2, 2] ]), theme: 8 },
+  { name: 'SHIPWRECK', map: put(smooth(paint((c, r) => ell(c, r, 10, 13.5, 8.8, 12.4) <= 1 ? '.' : null)), [
+    ['#', 6, 8, 6, 16], ['#', 13, 8, 13, 16], ['#', 6, 17, 13, 17], ['.', 9, 17, 10, 17],
+    ['A', 7, 7], ['B', 12, 7], ['A', 8, 6], ['B', 11, 6], ['A', 9, 5], ['B', 10, 5], ['#', 6, 7], ['#', 13, 7], ['#', 7, 6], ['#', 12, 6], ['#', 8, 5], ['#', 11, 5],
+    ['.', 6, 12], ['k', 13, 10], ['O', 8, 14], ['O', 11, 12], ['P', 3, 20], ['P', 16, 9],
+    ['H', 9, 9], ['S', 9, 23] ]) },
+  { name: 'CURRENTS', map: build('.', [
+    ['w', 1, 6, 18, 6], ['b', 8, 6, 9, 6], ['w', 1, 11, 18, 11], ['b', 15, 11, 16, 11], ['w', 1, 16, 18, 16], ['b', 3, 16, 4, 16],
+    ['<', 1, 17, 18, 20], ['>', 1, 12, 18, 15], ['<', 1, 7, 18, 10],
+    ['P', 12, 18], ['P', 6, 13], ['P', 13, 8], ['O', 3, 3],
+    ['H', 16, 2], ['S', 16, 23] ]) },
+  { name: 'TREASURE ISLAND', map: put(smooth(paint((c, r) => { const dx = (c + 0.5 - 10) / 8.6, dy = (r + 0.5 - 13.5) / 12.2; return Math.hypot(dx, dy) <= 0.88 + 0.12 * Math.sin(3 * Math.atan2(dy, dx) + 1) ? '.' : null; })), [
+    ['s', 7, 10], ['s', 12, 10], ['s', 7, 16], ['s', 12, 16], ['s', 8, 11], ['s', 11, 11], ['s', 8, 15], ['s', 11, 15],
+    ['k', 8, 12, 11, 14], ['.', 9, 13, 10, 13],
+    ['T', 4, 20], ['T', 15, 6], ['O', 5, 7], ['O', 14, 19], ['O', 3, 13], ['P', 15, 13], ['P', 9, 5],
+    ['H', 9, 13], ['S', 6, 22] ]) },
+];
+// Fixes from play-testing with the par robot
+const LAGOON_TWEAKS = {
+
+  'CORAL MAZE': [['.', 11, 12, 11, 13]],
+  'CURRENTS': [['b', 1, 16, 5, 16], ['b', 13, 11, 18, 11], ['b', 6, 6, 11, 6], ['.', 1, 17, 18, 17], ['.', 1, 20, 18, 20], ['.', 1, 12, 18, 12], ['.', 1, 15, 18, 15], ['.', 1, 7, 18, 7], ['.', 1, 10, 18, 10], ['P', 12, 18], ['P', 6, 13], ['P', 13, 8]],
+  'TREASURE ISLAND': [['.', 9, 14, 10, 14]],
+  'TWIN ISLES': [['b', 8, 7, 11, 7], ['b', 8, 21, 11, 21]],
+  'DIAMOND': [['w', 9, 15, 9, 16], ...ring(9.5, 13.5, 1.4, 2.6, 'w'), ['b', 9, 10, 9, 11], ['P', 9, 18]],
+  'LAGOON LOOP': [['#', 1, 13], ['.', 3, 8], ['k', 1, 7, 4, 7], ['P', 2, 9], ['H', 3, 11]],
+  'SHIPWRECK': [['P', 9, 13]],
+  'TIDE POOLS': [['s', 13, 3, 15, 5], ['s', 2, 12, 4, 14], ['H', 14, 4], ['H', 3, 13]],
+};
+// Pars from the par robot (its median over 7 rounds, after the fixes above)
+const LAGOON_PAR = { 'RING ROAD': 4, 'SANDBAR': 4, 'CURRENTS': 4, 'THE JETTY': 5, 'STEPPING STONES': 5, 'CORAL MAZE': 6 };
+LAGOON_NEW.forEach((L, i) => {
+  if (LAGOON_TWEAKS[L.name]) L.map = put(L.map, LAGOON_TWEAKS[L.name]);
+  L.par = LAGOON_PAR[L.name] || 3;
+  if (L.theme === undefined) L.theme = 7 + (i % 2);
+  L.triDiag = true; L.warpBFS = true; L.bounce = 0.1;
+  L.bestKey = 'LAGOON2 ' + L.name;   // new holes, so old bests for the same names don't carry over
+});
+LAGOON.length = 0; LAGOON.push(...LAGOON_NEW);
+// end of Lagoon
+
 const COURSES = [
   { name: 'CLASSIC', key: 'CLASSIC2', blurb: 'Windmills and bricks', holes: LEVELS, col: '#2fbf71', edge: '#1c8a4f' },
-  { name: 'LAGOON', blurb: 'Islands and bridges', holes: LAGOON, col: '#3fa7ff', edge: '#1d6fc0' },
+  { name: 'LAGOON', key: 'LAGOON2', blurb: 'Islands and bridges', holes: LAGOON, col: '#3fa7ff', edge: '#1d6fc0' },
   { name: 'LABYRINTH', blurb: 'Mazes and trapdoors', holes: LABYRINTH, col: '#9d6bff', edge: '#6a3fd0' },
   { name: 'FUNHOUSE', blurb: 'Slopes, bowls, many cups', holes: FUNHOUSE, col: '#ff8a3d', edge: '#c9561a' },
   { name: 'GADGETS', blurb: 'Warps, glue and conveyors', holes: GADGETS, col: '#3fc1e8', edge: '#1f86a8' },
@@ -2592,6 +2341,7 @@ function load(i) {
       if (ch === 'S') { start = { x: cx, y: cy }; ch = '.'; }
       else if (ch === 'H') { holes.push({ x: cx, y: cy }); ch = '.'; }   // a hole can have several cups: any one counts
       else if (ch === 'o') { bumpers.push({ x: cx, y: cy, hit: 0 }); ch = '.'; }
+      else if (ch === 'P') { bumpers.push({ x: cx, y: cy, hit: 0, spring: true }); ch = '.'; }   // a round spring post
       else if (ch === 'T') { tunnels.push({ x: cx, y: cy }); ch = '.'; }
       else if (ch === 'U') { tunnels2.push({ x: cx, y: cy, pair: 1 }); ch = '.'; }   // a second tunnel pair
       else if (ch === 'V') { whirls.push({ x: cx, y: cy }); ch = '.'; }
@@ -2800,9 +2550,20 @@ function wallHit(nx, ny, pen) {
 // Diagonal wall tiles: the named corner half is solid, the wall face is the diagonal.
 //   A = top-left solid, B = top-right, C = bottom-left, D = bottom-right
 const DIAG = { A: [1, 1], B: [-1, 1], C: [1, -1], D: [-1, -1] };   // direction of the open side
-function isDiag(t) { return t === 'A' || t === 'B' || t === 'C' || t === 'D'; }
+// Spring corners: Q W Z X are diagonal walls (like A B C D) made of elastic that fires the ball off faster
+const SPRING_DIAG = { Q: 'A', W: 'B', Z: 'C', X: 'D' };
+for (const [s, d] of Object.entries(SPRING_DIAG)) DIAG[s] = DIAG[d];
+function isDiag(t) { return t === 'A' || t === 'B' || t === 'C' || t === 'D' || t in SPRING_DIAG; }
 // The solid triangle of each diagonal tile (pixel corners inside the tile, clockwise on screen)
 const DIAG_TRI = { A: [[0, 0], [8, 0], [0, 8]], B: [[0, 0], [8, 0], [8, 8]], C: [[0, 0], [8, 8], [0, 8]], D: [[8, 0], [8, 8], [0, 8]] };
+for (const [s, d] of Object.entries(SPRING_DIAG)) DIAG_TRI[s] = DIAG_TRI[d];
+// Elastic: push the ball back off a surface (normal nx, ny) at least as fast as it came in, and a bit faster
+function springKick(nx, ny, knock) {
+  if (knock < 0.15) return;
+  const out = ball.vx * nx + ball.vy * ny, want = Math.min(fx.maxv, Math.max(1.8, knock * 1.3));
+  if (out < want) { ball.vx += (want - out) * nx; ball.vy += (want - out) * ny; }
+  sfx('bump');
+}
 const SQ = Math.SQRT1_2;
 
 function collideTiles() {
@@ -2832,8 +2593,13 @@ function collideTiles() {
         const qx = ball.x - (x1 + ex * k), qy = ball.y - (y1 + ey * k), d = Math.hypot(qx, qy);
         if (d < best) { best = d; bx = qx; by = qy; }
       }
-      if (inside) wallHit(inx, iny, ie + R);
-      else if (best < R && best > 0) wallHit(bx / best, by / best, R - best);
+      let hx = 0, hy = 0;
+      if (inside) { hx = inx; hy = iny; wallHit(inx, iny, ie + R); }
+      else if (best < R && best > 0) { hx = bx / best; hy = by / best; }
+      else continue;
+      const knock = -(ball.vx * hx + ball.vy * hy);
+      if (!inside) wallHit(hx, hy, R - best);
+      if (t in SPRING_DIAG) springKick(hx, hy, knock);   // spring corner: fires the ball back off
       continue;
     }
     if (!solid(t)) continue;
@@ -2882,7 +2648,7 @@ function collidePosts() {
 
 function collideBumpers() {
   for (const bp of bumpers) {
-    const dx = ball.x - bp.x, dy = ball.y - bp.y, d = Math.hypot(dx, dy), m = R + BR;
+    const dx = ball.x - bp.x, dy = ball.y - bp.y, d = Math.hypot(dx, dy), m = R + (bp.spring ? SPR : BR);
     if (d < m && d > 0) {
       const nx = dx / d, ny = dy / d;
       ball.x = bp.x + nx * m; ball.y = bp.y + ny * m;
@@ -2890,7 +2656,7 @@ function collideBumpers() {
       if (vn < 0) {
         ball.vx -= 2 * vn * nx; ball.vy -= 2 * vn * ny;
         const s = Math.hypot(ball.vx, ball.vy) || 1;
-        const ns = Math.min(fx.maxv, Math.max(s * 1.15, 1.6));
+        const ns = bp.spring ? Math.min(fx.maxv, Math.max(s * 1.35, 2.2)) : Math.min(fx.maxv, Math.max(s * 1.15, 1.6));   // springs kick harder
         ball.vx *= ns / s; ball.vy *= ns / s;
         bp.hit = 10; sfx('bump');
       }
@@ -3328,6 +3094,15 @@ function drawCourseStatic() {
       ctx.beginPath(); ctx.moveTo((ox > 0 ? x + TS : x) + ox * 0.9, wy + oy * 0.9); ctx.lineTo(wx + ox * 0.9, (oy > 0 ? y + TS : y) + oy * 0.9); ctx.stroke();
       ctx.strokeStyle = oy > 0 ? C.wallSh : C.wallHi; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(ox > 0 ? x + TS : x, wy); ctx.lineTo(wx, oy > 0 ? y + TS : y); ctx.stroke();
+      if (t in SPRING_DIAG) {   // spring corner: a band of purple and white striped elastic along the face
+        const ax = ox > 0 ? x + TS : x, ay = wy, bx = wx, by = oy > 0 ? y + TS : y;
+        ctx.lineWidth = 2.2; ctx.lineCap = 'butt';
+        for (let s = 0; s < 4; s++) {
+          const f0 = s / 4, f1 = (s + 1) / 4;
+          ctx.strokeStyle = s & 1 ? '#ffffff' : '#9b3fd0';
+          ctx.beginPath(); ctx.moveTo(ax + (bx - ax) * f0 + ox * 0.9, ay + (by - ay) * f0 + oy * 0.9); ctx.lineTo(ax + (bx - ax) * f1 + ox * 0.9, ay + (by - ay) * f1 + oy * 0.9); ctx.stroke();
+        }
+      }
       ctx.lineCap = 'butt';
     } else if (isBrick(t) && C.xmas) {
       // a wrapped present: coloured box, ribbon cross and a bow (a cracked one has a torn corner)
@@ -3496,6 +3271,13 @@ function drawPosts() {
 function drawBumpers() {
   for (const b of bumpers) {
     const y = b.y + OY, k = Math.max(0, b.hit) / 10;
+    if (b.spring) {   // a spring post: a ring of striped elastic round a peg, bulging when it fires
+      const rr = SPR + k * 0.8;
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(b.x + 0.8, y + 1.3, rr + 0.4, rr * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+      for (let s = 0; s < 8; s++) { ctx.strokeStyle = s & 1 ? '#ffffff' : '#9b3fd0'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(b.x, y, rr - 0.9, s * Math.PI / 4, (s + 1) * Math.PI / 4); ctx.stroke(); }
+      circle(b.x, y, rr - 2.1, '#2f8f6a'); circle(b.x, y, 1.1, '#e8f6ff');
+      continue;
+    }
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(b.x + 0.8, y + 1.2, BR + 0.4, BR * 0.85, 0, 0, Math.PI * 2); ctx.fill();
     circle(b.x, y, BR + 0.5, '#8e2a22');
     const g = ctx.createRadialGradient(b.x - 1, y - 1.2, 0.2, b.x, y, BR);
@@ -3883,7 +3665,7 @@ function drawHUD() {
 // 20x30 mini-map of each hole (one pixel per tile) for the select screen
 const THUMB_COL = { '#': C.wall, '.': C.grassA, 'S': C.white, 'H': '#000000', 's': C.sand, 'w': C.water,
   'i': C.ice, '>': C.slope, '<': C.slope, '^': C.slope, 'v': C.slope, '7': C.slope, '9': C.slope, '1': C.slope, '3': C.slope, 'o': C.bumper,
-  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'V': '#1b6fc0', 'k': '#b5523b', 'U': '#2fd6c4', 'g': '#a45ad6', 'O': '#8a5a2e', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
+  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'V': '#1b6fc0', 'k': '#b5523b', 'U': '#2fd6c4', 'g': '#a45ad6', 'O': '#8a5a2e', 'P': '#b04ad8', 'Q': '#b04ad8', 'W': '#b04ad8', 'Z': '#b04ad8', 'X': '#b04ad8', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
 function makeThumb(L) {
   const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS;
   const g = c.getContext('2d'), off = Math.floor((ROWS - L.map.length) / 2), th = THEMES[L.theme || 0];

@@ -58,7 +58,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 **PLAY ROUND** asks which course to play, and **HOLE SELECT** has a tab for each one:
 
 - **Classic** (par 59): the original 18 hole names and ideas, rebuilt in the newer style: shaped holes, corner arrows, logs, bricks and several cups, with one windmill kept (`CLASSIC_NEW`, loaded into `LEVELS`). Reworked holes save their bests under new keys (`key` on a course, `bestKey` on a hole), so old records for the same names start fresh.
-- **Lagoon** (par 76): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
+- **Lagoon** (par 64): islands in a sea you can fall into, bridges, currents, whirlpools, teleporters and springs, rebuilt in the newer style (`LAGOON_NEW`, loaded into `LAGOON`).
 - **Labyrinth** (par 81): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
 - **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
 - **Gadgets** (par 62): teleporters, glue, conveyor spirals, ice gates and brick vaults (`GADGETS`).
@@ -73,6 +73,8 @@ Map tiles worth knowing when designing holes:
 - A hole can have **several cups** (more than one `H`); sinking into any of them finishes the hole.
 - `T` is a pair of teleporters and `U` a second pair (they glow teal). `g` is glue: the ball sticks fast.
 - `O` is a round log: a soft post the ball dribbles off instead of bouncing away (unlike the red `o` bumper).
+- Springs: `P` is a round spring post and `Q` `W` `Z` `X` are spring corners (diagonal walls like `A` `B` `C` `D`, striped purple and white). They fire the ball back off faster than it hit them.
+- Lagoon helpers: `paint(f)` draws an island shape with sea round it, and `smooth(map, spring)` rounds off its stepped edges with diagonal walls or spring corners.
 - Where a conveyor turns a corner, put the diagonal arrow (`7` `9` `1` `3`) on the corner tiles so the ball is carried round.
 - Slopes push the way they point: `>` `<` `^` `v`, plus the diagonals `7` `9` `1` `3` (as on a number pad, so `7` pushes up-left).
 - Funhouse helpers: `build()` draws a map from boxes, `bowl()` puts a ring of slopes round a spot (a bowl, or a hill with `out = true`),
