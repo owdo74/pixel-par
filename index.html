@@ -2027,21 +2027,22 @@ const GADGETS = [
 // Fixes from play-testing with the par robot
 const GADGET_TWEAKS = {
   'ICE POSTS': [['#', 1, 5, 6, 5], ['#', 6, 3, 6, 4], ['s', 7, 1, 9, 2], ['o', 10, 1], ['o', 10, 4], ['.', 1, 1, 5, 4], ['H', 3, 3], ['H', 4, 3], ['#', 1, 13, 15, 13], ['#', 4, 7, 18, 7]],
-  'UNWIND': [['s', 1, 1, 2, 2], ['H', 11, 1], ['o', 14, 2], ['o', 6, 1], ['o', 8, 2], ['s', 9, 1, 10, 2], ['s', 8, 24, 10, 25]],
+  'UNWIND': [['s', 1, 1, 2, 2], ['H', 11, 1], ['o', 14, 2], ['o', 6, 1], ['o', 8, 2], ['s', 9, 1, 10, 2], ['s', 8, 24, 10, 25], ['3', 14, 4, 15, 5], ['1', 14, 24, 15, 25], ['7', 1, 24, 2, 25]],
   'CHEVRONS': [['.', 1, 11, 2, 22], ['.', 17, 11, 18, 22], ['w', 1, 15, 1, 18], ['w', 18, 15, 18, 18]],
   'SAND BARS': [['#', 3, 5, 13, 5], ['s', 1, 10, 13, 10], ['s', 1, 6, 2, 7]],
   'LONG RAMPS': [['s', 9, 17]],
   'UPSTREAM': [['k', 3, 8, 4, 8], ['k', 4, 9], ['k', 3, 10, 4, 10], ['k', 5, 14, 6, 14], ['k', 6, 15], ['k', 5, 16, 6, 16], ['k', 3, 20, 4, 20], ['k', 4, 21], ['k', 3, 22, 4, 22]],
   'ARROWHEAD': [['.', 17, 24], ['k', 9, 2, 10, 2]],
   'RUNWAY': [['g', 15, 21]],
-  'COIL': [['.', 9, 15], ['.', 17, 24], ['S', 2, 2]],
+  'COIL': [['.', 9, 15], ['.', 17, 24], ['S', 2, 2], ['3', 14, 6, 15, 6], ['1', 14, 21, 15, 21], ['7', 4, 21, 5, 21], ['9', 4, 8, 5, 8]],
   'ICE ISLES': [['.', 2, 2, 7, 7], ['.', 2, 11, 8, 17], ['S', 4, 4], ['o', 6, 2], ['o', 3, 16]],
-  'ICE SPIRAL': [['.', 1, 1, 18, 5], ['.', 1, 6, 3, 25], ['.', 16, 6, 18, 25], ['.', 4, 21, 15, 25], ['S', 17, 24], ['#', 7, 9, 12, 9], ['#', 7, 9, 7, 17], ['#', 7, 17, 12, 17], ['#', 12, 12, 12, 17], ['#', 9, 12, 11, 12], ['.', 8, 10, 12, 11], ['.', 8, 12], ['.', 8, 13, 11, 16], ['H', 10, 15], ['i', 13, 9, 14, 9], ['#', 4, 6, 15, 6], ['#', 4, 6, 4, 20], ['#', 4, 20, 15, 20], ['#', 15, 9, 15, 20], ['w', 9, 18, 10, 19], ['w', 5, 12, 6, 13]],
+  'ICE SPIRAL': [['.', 1, 1, 18, 5], ['.', 1, 6, 3, 25], ['.', 16, 6, 18, 25], ['.', 4, 21, 15, 25], ['S', 17, 24], ['#', 7, 9, 12, 9], ['#', 7, 9, 7, 17], ['#', 7, 17, 12, 17], ['#', 12, 12, 12, 17], ['#', 9, 12, 11, 12], ['.', 8, 10, 12, 11], ['.', 8, 12], ['.', 8, 13, 11, 16], ['H', 10, 15], ['i', 13, 9, 14, 9], ['#', 4, 6, 15, 6], ['#', 4, 6, 4, 20], ['#', 4, 20, 15, 20], ['#', 15, 9, 15, 20], ['w', 9, 18, 10, 19], ['w', 5, 12, 6, 13],
+    ['1', 5, 7, 6, 8], ['3', 5, 18, 6, 19], ['9', 13, 18, 14, 19], ['7', 13, 10, 14, 11]],   // corner arrows carry the ball round
   'THE U': [['1', 8, 16], ['v', 9, 16, 10, 16], ['3', 11, 16]],
 };
 // Pars from the par robot (its median over 7 rounds, after the fixes above)
 const GADGET_PAR = { 'WARP START': 4, 'GLUE RUN': 5, 'TWIN WARPS': 3, 'ICE POSTS': 3, 'SAND BARS': 3, 'ICE SPIRAL': 3, 'LONG RAMPS': 3, 'ICE GATES': 3, 'UPSTREAM': 3,
-  'ARROWHEAD': 3, 'RUNWAY': 3, 'THE U': 3, 'CHEVRONS': 4, 'UNWIND': 4, 'VAULT': 5, 'FLIPPER FIELD': 4, 'ICE ISLES': 3, 'COIL': 5 };
+  'ARROWHEAD': 3, 'RUNWAY': 3, 'THE U': 3, 'CHEVRONS': 4, 'UNWIND': 4, 'VAULT': 5, 'FLIPPER FIELD': 4, 'ICE ISLES': 3, 'COIL': 3 };
 GADGETS.forEach((L, i) => {
   if (GADGET_TWEAKS[L.name]) L.map = put(L.map, GADGET_TWEAKS[L.name]);
   L.par = GADGET_PAR[L.name];
@@ -2053,12 +2054,139 @@ GADGETS.forEach((L, i) => {
 for (const n of ['ARROWHEAD', 'CHEVRONS', 'ICE ISLES']) GADGETS.find(l => l.name === n).theme = 7;   // out at sea
 // end of Gadgets
 
+// Factory: sliding pistons, spinning bars, pits, whirlpools and round logs (O: a soft post the ball dribbles off).
+// Conveyors turn corners on the diagonal arrows (7 9 1 3) so the ball is carried round.
+const slide = (c, r, w, h, dc, dr, period, phase = 0) => ({ t: 'slide', c, r, w, h, dc, dr, period, phase });
+const spin = (x, y, len, speed, a = 0) => ({ t: 'spin', x, y, len, speed, a });
+const FACTORY = [
+  { name: 'PISTON PASS', map: build('.', [
+    ['#', 1, 1, 3, 25], ['#', 16, 1, 18, 25],
+    ['s', 4, 1, 5, 3], ['s', 14, 1, 15, 3], ['O', 6, 16], ['O', 13, 10],
+    ['H', 10, 3], ['S', 10, 24] ]),
+    movers: [ slide(4, 19, 4, 1, 8, 0, 150), slide(12, 13, 4, 1, -8, 0, 130, 40), slide(4, 7, 4, 1, 8, 0, 170, 90) ] },
+  { name: 'GEARBOX', map: build('.', [
+    ['#', 1, 9, 18, 9], ['.', 3, 9, 6, 9], ['.', 13, 9, 16, 9],
+    ['x', 7, 4, 12, 4], ['O', 4, 4], ['O', 15, 4], ['r', 1, 14, 18, 15], ['O', 9, 18],
+    ['H', 9, 2], ['S', 9, 22] ]),
+    movers: [ spin(5, 9.5, 15, 0.04), spin(15, 9.5, 15, -0.04, 1.2) ] },
+  { name: 'CRUSHER', map: build('.', [
+    ['s', 1, 1, 4, 3], ['s', 15, 1, 18, 3], ['r', 1, 12, 18, 12], ['O', 4, 21], ['O', 15, 21], ['O', 8, 4], ['O', 11, 4],
+    ['H', 9, 2], ['S', 9, 24] ]),
+    movers: [ slide(1, 16, 4, 2, 5, 0, 160), slide(15, 16, 4, 2, -5, 0, 160),
+              slide(1, 7, 5, 2, 4, 0, 120, 60), slide(14, 7, 5, 2, -4, 0, 120, 60) ] },
+  { name: 'PIT STOP', map: build('.', [
+    ['x', 1, 8, 18, 18], ['.', 2, 13, 4, 18], ['.', 2, 13, 16, 15], ['.', 14, 8, 16, 15],
+    ['s', 1, 1, 2, 2], ['O', 16, 23], ['O', 17, 22], ['O', 8, 4], ['O', 6, 21],
+    ['T', 17, 24], ['T', 16, 2],
+    ['H', 3, 3], ['S', 3, 23] ]) },
+  { name: 'WHIRL BASIN', map: build('.', [
+    ['V', 6, 8], ['V', 13, 8], ['V', 6, 15], ['V', 13, 15],
+    ['s', 8, 14, 11, 14], ['O', 3, 12], ['O', 16, 12], ['r', 1, 19, 18, 19],
+    ['A', 1, 1], ['B', 18, 1],
+    ['H', 10, 11], ['S', 10, 23] ]),
+    movers: [ slide(1, 21, 3, 1, 15, 0, 200) ] },
+  { name: 'SAWMILL', map: build('.', [
+    ['s', 1, 10, 2, 12], ['s', 17, 16, 18, 18], ['O', 2, 4], ['O', 17, 4], ['O', 16, 10], ['O', 3, 16],
+    ['A', 1, 1], ['B', 18, 1],
+    ['H', 9, 2], ['S', 10, 24] ]),
+    movers: [ spin(6, 7, 36, 0.03), spin(13, 13, 36, -0.036), spin(6, 19, 36, 0.033, 0.8) ] },
+  { name: 'FORK', map: build('.', [
+    ['#', 9, 6, 10, 25],
+    ['r', 1, 10, 8, 12], ['O', 3, 19], ['O', 6, 21],
+    ['x', 11, 12, 14, 12], ['x', 15, 17, 18, 17], ['O', 13, 8], ['O', 16, 14], ['O', 12, 20],
+    ['H', 4, 23], ['H', 15, 23], ['S', 9, 2] ]),
+    movers: [ slide(1, 16, 3, 1, 5, 0, 140) ] },
+  { name: 'GRINDER', map: build('.', [
+    ['#', 12, 1, 12, 6], ['#', 12, 6, 16, 6], ['k', 17, 6, 18, 6], ['s', 13, 1, 14, 2],
+    ['O', 3, 8], ['O', 16, 20], ['O', 5, 17], ['D', 18, 25], ['C', 1, 1],
+    ['H', 15, 3], ['S', 3, 23] ]),
+    movers: [ spin(10, 14, 44, 0.022) ] },
+  { name: 'PEGBOARD', map: (() => {
+    const ops = [['v', 1, 5, 18, 21], ['x', 7, 23, 8, 25], ['x', 12, 23, 13, 25], ['x', 1, 23, 1, 25], ['x', 18, 23, 18, 25]];
+    [7, 10, 13, 16, 19].forEach((r, k) => (k % 2 ? [5, 9, 13, 17] : [3, 7, 11, 15]).forEach(c => ops.push(['O', c, r])));
+    return build('.', [...ops, ['H', 4, 24], ['H', 10, 24], ['H', 15, 24], ['S', 10, 2]]);
+  })(),
+    movers: [ slide(1, 22, 4, 1, 14, 0, 140) ] },
+  { name: 'LIFT SHAFT', map: build('.', [
+    ['#', 9, 1, 10, 25], ['.', 9, 19, 10, 21], ['.', 9, 5, 10, 7],
+    ['s', 1, 10, 8, 12], ['O', 4, 16], ['O', 6, 4],
+    ['r', 11, 10, 18, 13], ['O', 13, 17], ['O', 16, 8], ['x', 11, 6, 13, 6],
+    ['H', 15, 3], ['S', 4, 23] ]),
+    movers: [ slide(9, 16, 2, 3, 0, 6, 150), slide(9, 2, 2, 3, 0, 6, 120, 50) ] },
+  { name: 'SCISSORS', map: build('.', [
+    ['s', 7, 3, 8, 4], ['s', 11, 3, 12, 4], ['O', 4, 6], ['O', 15, 6], ['r', 7, 19, 12, 20],
+    ['A', 1, 1], ['B', 18, 1], ['C', 1, 25], ['D', 18, 25],
+    ['H', 10, 3], ['S', 10, 23] ]),
+    movers: [ spin(7, 12, 28, 0.03), spin(13, 12, 28, -0.03) ] },
+  { name: 'VALVE', map: build('.', [
+    ['#', 3, 9, 18, 9], ['x', 6, 5, 12, 5], ['x', 6, 1, 6, 4], ['O', 3, 3], ['s', 15, 1, 18, 2],
+    ['r', 1, 13, 10, 14], ['O', 5, 18], ['O', 12, 16],
+    ['T', 14, 21], ['T', 15, 6],
+    ['H', 9, 3], ['S', 4, 23] ]),
+    movers: [ slide(11, 21, 2, 1, 6, 0, 110) ] },
+  { name: 'PIT LANE', map: build('r', [
+    ['.', 2, 22, 17, 24], ['.', 15, 3, 17, 24], ['.', 2, 3, 17, 5], ['.', 2, 3, 4, 19], ['.', 2, 17, 12, 19], ['.', 10, 8, 12, 19],
+    ['x', 6, 8, 8, 14], ['x', 13, 10, 13, 16], ['x', 1, 25, 3, 25], ['x', 18, 1, 18, 3],
+    ['O', 16, 13], ['O', 3, 11],
+    ['H', 11, 9], ['S', 3, 23] ]) },
+  { name: 'TURNSTILE', map: build('.', [
+    ['#', 1, 13, 5, 13], ['#', 14, 13, 18, 13],
+    ['s', 8, 6, 12, 6], ['O', 5, 3], ['O', 14, 3], ['^', 6, 15, 13, 17],
+    ['r', 1, 18, 4, 25], ['r', 15, 18, 18, 25],
+    ['H', 10, 4], ['S', 10, 23] ]),
+    movers: [ spin(10, 13.5, 30, 0.025), spin(10, 13.5, 30, 0.025, 1.5708) ] },
+  { name: 'SKID PAN', map: build('i', [
+    ['.', 1, 22, 5, 25], ['.', 13, 1, 18, 5], ['O', 13, 5], ['O', 15, 6], ['V', 9, 14], ['#', 5, 8, 8, 8], ['#', 11, 19, 14, 19],
+    ['H', 16, 3], ['S', 3, 24] ]),
+    movers: [ slide(1, 17, 3, 1, 15, 0, 180), slide(15, 11, 3, 1, -14, 0, 150, 70) ] },
+  { name: 'ASSEMBLY LINE', map: build('#', [
+    ['.', 1, 18, 18, 25], ['.', 1, 10, 18, 16], ['.', 1, 17, 2, 17],
+    ['^', 1, 15, 2, 17], ['9', 1, 12, 2, 14], ['>', 3, 12, 16, 14],
+    ['O', 8, 21], ['O', 12, 23], ['s', 4, 23, 5, 24],
+    ['H', 17, 13], ['S', 16, 23] ]),
+    movers: [ slide(5, 10, 2, 2, 0, 5, 120), slide(9, 10, 2, 2, 0, 5, 120, 40), slide(13, 10, 2, 2, 0, 5, 120, 80) ] },
+  { name: 'REACTOR', map: build('.', [
+    ['k', 6, 10, 13, 10], ['k', 6, 17, 13, 17], ['k', 6, 10, 6, 17], ['k', 13, 10, 13, 17],
+    ['V', 3, 4], ['V', 16, 4], ['O', 3, 21], ['O', 16, 21], ['O', 9, 6], ['O', 10, 21],
+    ['H', 9, 13], ['S', 9, 24] ]),
+    movers: [ spin(9.5, 13.5, 18, 0.03) ] },
+  { name: 'GRAND MACHINE', map: build('.', [
+    ['#', 1, 18, 15, 18], ['#', 4, 9, 18, 9],
+    ['^', 16, 15, 18, 17], ['7', 16, 12, 18, 14], ['<', 4, 12, 15, 14], ['7', 1, 12, 3, 14], ['^', 1, 10, 3, 11],
+    ['O', 6, 22], ['O', 12, 20], ['s', 13, 24, 15, 25], ['k', 8, 23, 10, 23], ['k', 8, 25, 10, 25], ['k', 8, 24], ['k', 10, 24],
+    ['T', 9, 24], ['T', 4, 4], ['x', 13, 6, 15, 6], ['k', 14, 3, 14, 5], ['O', 8, 2],
+    ['H', 16, 4], ['S', 2, 23] ]),
+    movers: [ spin(10, 13.5, 20, 0.035) ] },
+];
+// Fixes from play-testing with the par robot
+const FACTORY_TWEAKS = {
+  'REACTOR': [['.', 9, 13], ['H', 8, 12]],
+  'GRINDER': [['.', 18, 6]],
+  'PEGBOARD': [['s', 3, 24, 5, 25], ['s', 14, 24, 16, 25]],
+  'WHIRL BASIN': [['.', 10, 11], ['H', 10, 10], ['O', 9, 10], ['O', 11, 10], ['O', 10, 11], ['V', 10, 13]],
+  'SKID PAN': [['#', 12, 1, 12, 6], ['#', 12, 6, 18, 6], ['.', 12, 3], ['k', 15, 6], ['V', 10, 3]],
+  'ASSEMBLY LINE': [['.', 17, 13], ['H', 17, 16], ['O', 17, 14], [' ', 0, 0, 19, 8]],
+  'CRUSHER': [['x', 1, 12, 18, 12], ['.', 4, 12, 5, 12], ['.', 14, 12, 15, 12]],
+};
+// Pars from the par robot (its median over 7 rounds, after the fixes above)
+const FACTORY_PAR = { 'LIFT SHAFT': 4, 'GRAND MACHINE': 6 };
+FACTORY.forEach((L, i) => {
+  if (FACTORY_TWEAKS[L.name]) L.map = put(L.map, FACTORY_TWEAKS[L.name]);
+  L.par = FACTORY_PAR[L.name] || 3;
+  L.theme = (i * 5 + 1) % 7;
+  L.triDiag = true;   // diagonal walls are solid triangles
+  L.warpBFS = true;   // the par robot knows about teleporters
+  L.bounce = 0.1;
+});
+// end of Factory
+
 const COURSES = [
   { name: 'CLASSIC', blurb: 'Windmills and bricks', holes: LEVELS, col: '#2fbf71', edge: '#1c8a4f' },
   { name: 'LAGOON', blurb: 'Islands and bridges', holes: LAGOON, col: '#3fa7ff', edge: '#1d6fc0' },
   { name: 'LABYRINTH', blurb: 'Mazes and trapdoors', holes: LABYRINTH, col: '#9d6bff', edge: '#6a3fd0' },
   { name: 'FUNHOUSE', blurb: 'Slopes, bowls, many cups', holes: FUNHOUSE, col: '#ff8a3d', edge: '#c9561a' },
   { name: 'GADGETS', blurb: 'Warps, glue and conveyors', holes: GADGETS, col: '#3fc1e8', edge: '#1f86a8' },
+  { name: 'FACTORY', blurb: 'Spinners, pistons and logs', holes: FACTORY, col: '#f5b83d', edge: '#b37a12' },
 ];
 let cIdx = 0;   // the course chosen for Play Round / Hole Select
 
@@ -2733,7 +2861,7 @@ function isSlope(t) { return SLOPE_DIR[t] !== undefined; }
 function load(i) {
   const L = typeof i === 'object' ? i : course[i];
   const off = Math.floor((ROWS - L.map.length) / 2);
-  grid = []; bumpers = []; whirls = []; holes = []; const tunnels = [], tunnels2 = [];
+  grid = []; bumpers = []; whirls = []; holes = []; const tunnels = [], tunnels2 = [], logs = [];
   for (let r = 0; r < ROWS; r++) {
     const row = (L.map[r - off] || '').padEnd(COLS, ' ').slice(0, COLS);
     const a = [];
@@ -2746,6 +2874,7 @@ function load(i) {
       else if (ch === 'T') { tunnels.push({ x: cx, y: cy }); ch = '.'; }
       else if (ch === 'U') { tunnels2.push({ x: cx, y: cy, pair: 1 }); ch = '.'; }   // a second tunnel pair
       else if (ch === 'V') { whirls.push({ x: cx, y: cy }); ch = '.'; }
+      else if (ch === 'O') { logs.push({ x: cx, y: cy, r: 3.5, log: true }); ch = '.'; }   // a round log: a dead, soft post
       a.push(ch);
     }
     grid.push(a);
@@ -2765,6 +2894,7 @@ function load(i) {
     : { t: 'spin', cx: m.x * TS, cy: (m.y + off) * TS, len: m.len, speed: m.speed, a0: m.a || 0, a: 0 });
   // Round posts, given in tile units (x, y can be a tile corner); r in pixels
   posts = (L.posts || []).map(p => ({ x: p.x * TS, y: (p.y + off) * TS, r: p.r }));
+  posts = posts.concat(logs);
   // Tunnels: a pair of holes in the ground, roll into one and pop out of the other
   portals = tunnels.slice(0, 2);
   if (portals.length < 2) portals = [];
@@ -3011,11 +3141,21 @@ function collideTiles() {
   }
 }
 
+// A log soaks up the knock: the ball only dribbles off it and keeps a little of its sideways roll.
+function logHit(nx, ny, pen) {
+  ball.x += nx * pen; ball.y += ny * pen;
+  const vn = ball.vx * nx + ball.vy * ny;
+  if (vn < 0) {
+    ball.vx -= 1.25 * vn * nx; ball.vy -= 1.25 * vn * ny;   // a quarter of the bounce of a wall
+    ball.vx *= 0.8; ball.vy *= 0.8;
+    if (-vn > 0.35 && frame - lastWall > 4) { lastWall = frame; sfx("thud", Math.min(1, -vn / 3)); }
+  }
+}
 // Round posts: solid stone pillars (no speed boost, unlike bumpers).
 function collidePosts() {
   for (const p of posts) {
     const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy), m = R + p.r;
-    if (d < m && d > 0) wallHit(dx / d, dy / d, m - d);
+    if (d < m && d > 0) { if (p.log) logHit(dx / d, dy / d, m - d); else wallHit(dx / d, dy / d, m - d); }
   }
 }
 
@@ -3575,6 +3715,15 @@ function drawPosts() {
   for (const p of posts) {
     const y = p.y + OY;
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(p.x + 1, y + 1.6, p.r + 0.6, p.r * 0.85 + 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    if (p.log) {   // a log end seen from above: bark ring, pale wood, growth rings
+      circle(p.x, y, p.r + 0.5, '#5a3418');
+      circle(p.x, y - 0.5, p.r, '#8a5a2e');
+      circle(p.x, y - 0.5, p.r - 1, '#d9a866');
+      ctx.strokeStyle = '#a8743c'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.arc(p.x, y - 0.5, p.r - 2, 0, Math.PI * 2); ctx.stroke();
+      circle(p.x, y - 0.5, 0.6, '#a8743c');
+      continue;
+    }
     circle(p.x, y, p.r + 0.5, C.wallSh);
     const g = ctx.createRadialGradient(p.x - p.r * 0.4, y - p.r * 0.6, 0.2, p.x, y - 0.6, p.r);
     g.addColorStop(0, C.wallHi); g.addColorStop(1, C.wall);
@@ -3971,7 +4120,7 @@ function drawHUD() {
 // 20x30 mini-map of each hole (one pixel per tile) for the select screen
 const THUMB_COL = { '#': C.wall, '.': C.grassA, 'S': C.white, 'H': '#000000', 's': C.sand, 'w': C.water,
   'i': C.ice, '>': C.slope, '<': C.slope, '^': C.slope, 'v': C.slope, '7': C.slope, '9': C.slope, '1': C.slope, '3': C.slope, 'o': C.bumper,
-  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'V': '#1b6fc0', 'k': '#b5523b', 'U': '#2fd6c4', 'g': '#a45ad6', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
+  'r': '#3f9636', 'x': '#20150c', 'b': '#b98550', 'T': '#7d4dff', 'V': '#1b6fc0', 'k': '#b5523b', 'U': '#2fd6c4', 'g': '#a45ad6', 'O': '#8a5a2e', 'A': C.wall, 'B': C.wall, 'C': C.wall, 'D': C.wall };
 function makeThumb(L) {
   const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS;
   const g = c.getContext('2d'), off = Math.floor((ROWS - L.map.length) / 2), th = THEMES[L.theme || 0];
@@ -3996,12 +4145,12 @@ const THUMBS = COURSES.map(cs => cs.holes.map(makeThumb));
 function drawSelect() {
   ctx.fillStyle = '#16232b'; ctx.fillRect(0, 0, W, H);
   txtS('SELECT HOLE', W / 2, 8, C.gold, 2, 'center');
-  // one tab per course
-  const tw = (W - 12) / COURSES.length, tf = COURSES.length > 3 ? 5.4 : 7;
+  // one tab per course, three to a row
+  const per = Math.min(3, COURSES.length), tw = (W - 12) / per;
   COURSES.forEach((cs, k) => {
-    const x = 6 + k * tw, on = k === cIdx;
-    if (on) ubutton(x, 26, tw - 2, 13, cs.name, null, cs.col, cs.edge, tf);
-    else { buttons.push({ x, y: 26, w: tw - 2, h: 13, act: () => { cIdx = k; } }); rrect(x, 26, tw - 2, 13, 5, '#2a3d49'); utext(cs.name, x + tw / 2 - 1, 35.3, '#9fb3bd', tf); }
+    const x = 6 + (k % per) * tw, y = 20 + Math.floor(k / per) * 13, on = k === cIdx;
+    if (on) ubutton(x, y, tw - 2, 12, cs.name, null, cs.col, cs.edge, 6.4);
+    else { buttons.push({ x, y, w: tw - 2, h: 12, act: () => { cIdx = k; } }); rrect(x, y, tw - 2, 12, 5, '#2a3d49'); utext(cs.name, x + tw / 2 - 1, y + 8.6, '#9fb3bd', 6.4); }
   });
   const holes = COURSES[cIdx].holes;
   holes.forEach((L, i) => {
@@ -4018,26 +4167,20 @@ function drawSelect() {
   button(W / 2 - 30, 226, 60, 14, 'BACK', goTitle);
 }
 
-// Play Round: pick a course
+// Play Round: pick a course (two columns of cards)
 function drawCourses() {
   menuBg('CHOOSE COURSE');
-  // cards shrink to fit when there are more courses
-  const step = Math.min(66, Math.floor(200 / COURSES.length)), ch = step - 4, s = ch / 60;
+  const cw = (W - 20) / 2, chh = 64;
   COURSES.forEach((cs, k) => {
-    const y = 30 + k * step, par = cs.holes.reduce((a, l) => a + l.par, 0), b = courseBest(k);
-    buttons.push({ x: 8, y, w: W - 16, h: ch, act: () => startGame(k) });
-    rrect(8, y + 2, W - 16, ch, 9, 'rgba(0,0,0,0.22)');
-    rrect(8, y, W - 16, ch, 9, '#ffffff');
-    const th = ch - 12, tw = th * 2 / 3;
-    rrect(14, y + 6, tw + 2, th, 5, cs.edge);
-    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(THUMBS[k][0], 15, y + 7, tw, th - 2); ctx.restore();
-    const tx = 20 + tw;
-    utext(cs.name, tx, y + 6 + 11 * s, cs.edge, 11 * Math.max(s, 0.85), 'left');
-    utext(cs.blurb, tx, y + 6 + 22 * s, '#587262', 6.6, 'left', 600);
-    utext('18 HOLES  -  PAR ' + par, tx, y + 6 + 33 * s, '#17321d', 7, 'left', 700);
-    utext(b === null ? 'Not played yet' : 'BEST ' + toPar(b), tx, y + 6 + 44 * s, b === null ? '#9aa9a0' : '#c98a12', 7, 'left', 700);
-    circle(W - 20, y + ch / 2, 7, cs.col);
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(W - 22, y + ch / 2 - 4); ctx.lineTo(W - 16.5, y + ch / 2); ctx.lineTo(W - 22, y + ch / 2 + 4); ctx.closePath(); ctx.fill();
+    const x = 8 + (k % 2) * (cw + 4), y = 28 + Math.floor(k / 2) * 68, par = cs.holes.reduce((a, l) => a + l.par, 0), b = courseBest(k);
+    buttons.push({ x, y, w: cw, h: chh, act: () => startGame(k) });
+    rrect(x, y + 2, cw, chh, 8, 'rgba(0,0,0,0.22)');
+    rrect(x, y, cw, chh, 8, '#ffffff');
+    rrect(x + cw / 2 - 12, y + 4, 24, 34, 4, cs.edge);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(THUMBS[k][0], x + cw / 2 - 11, y + 5, 22, 32); ctx.restore();
+    utext(cs.name, x + cw / 2, y + 47, cs.edge, 8.4);
+    utext('PAR ' + par, x + cw / 2, y + 55, '#17321d', 6.4, 'center', 700);
+    utext(b === null ? 'Not played' : 'BEST ' + toPar(b), x + cw / 2, y + 62, b === null ? '#9aa9a0' : '#c98a12', 6.2, 'center', 700);
   });
   ubutton(40, 236, 80, 14, 'BACK', goTitle, '#2fbf71', '#1c8a4f', 9);
 }
