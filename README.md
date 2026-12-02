@@ -63,6 +63,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 - **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
 - **Gadgets** (par 62): teleporters, glue, conveyor spirals, ice gates and brick vaults (`GADGETS`).
 - **Factory** (par 58): sliding pistons, spinning bars, a turnstile, pits, whirlpools and log slaloms (`FACTORY`).
+- **Christmas** (par 59): snowdrifts, presents to knock through, chimney teleporters, sleigh-run conveyors, and holes shaped like a tree, a snowman, a star and a gingerbread house (`CHRISTMAS`). Its themes (`candy`, `holly`, `gingerbread`) turn sand into snow, bricks into presents, logs into trees and teleporters into chimneys.
 
 Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
 20 x 27 holes and add it to `COURSES`. Pars come from the par robot (`botShots`).
@@ -76,6 +77,7 @@ Map tiles worth knowing when designing holes:
 - Slopes push the way they point: `>` `<` `^` `v`, plus the diagonals `7` `9` `1` `3` (as on a number pad, so `7` pushes up-left).
 - Funhouse helpers: `build()` draws a map from boxes, `bowl()` puts a ring of slopes round a spot (a bowl, or a hill with `out = true`),
   `stripe()` makes striped slope fields and `slat()` draws a line of diagonal wall.
+- Christmas helper: `carve(inside)` makes a hole of any shape (the night sky all round it).
 
 ## Daily Round
 
