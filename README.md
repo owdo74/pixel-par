@@ -62,7 +62,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 - **Labyrinth** (par 72): mazes, gates, trapdoors and tunnels, rebuilt in the newer style with conveyors, spring corners, teleporters, glue and bricks (`LABYRINTH_NEW`, loaded into `LABYRINTH`).
 - **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
 - **Gadgets** (par 63): teleporters, glue, conveyor spirals, ice gates and brick vaults (`GADGETS`).
-- **Factory** (par 58): sliding pistons, spinning bars, a turnstile, pits, whirlpools and log slaloms (`FACTORY`).
+- **Factory** (par 55, reworked): conveyor belts with corner arrows, spring-post pistons, brick crates, teleporter lifts, glue valves, pits, whirlpools and logs; no sliders or spinners. Holes are in `FACTORY_NEW` after Labyrinth (so it can use the Classic and Lagoon helpers), copied into `FACTORY`; best scores use the key `FACTORY2`.
 - **Christmas** (par 60): snowdrifts, presents to knock through, chimney teleporters, sleigh-run conveyors, and holes shaped like a tree, a snowman, a star and a gingerbread house (`CHRISTMAS`). Its themes (`candy`, `holly`, `gingerbread`) turn sand into snow, bricks into presents, logs into trees and teleporters into chimneys.
 
 Each course keeps its own best round (`pixelpar.bests.v1`). To add a course, make another array of
