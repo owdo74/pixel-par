@@ -57,7 +57,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 
 **PLAY ROUND** asks which course to play, and **HOLE SELECT** has a tab for each one:
 
-- **Classic** (par 63): the original 18 (`LEVELS`).
+- **Classic** (par 59): the original 18 hole names and ideas, rebuilt in the newer style: shaped holes, corner arrows, logs, bricks and several cups, with one windmill kept (`CLASSIC_NEW`, loaded into `LEVELS`). Reworked holes save their bests under new keys (`key` on a course, `bestKey` on a hole), so old records for the same names start fresh.
 - **Lagoon** (par 76): islands in the sea, bridges, currents and diagonal walls (`LAGOON`).
 - **Labyrinth** (par 81): mazes, gates, trapdoors and tunnels (`LABYRINTH`).
 - **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
