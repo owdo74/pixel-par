@@ -1227,6 +1227,44 @@ const COURSES = [
 COURSES.forEach(cs => cs.holes.forEach(L => { L.edgeFall = true; }));
 let cIdx = 0;   // the course chosen for Play Round / Hole Select
 
+// ---- My Holes: holes made in the level editor (editor.html), saved on this device ----
+// The editor writes { holes: [{ id, name, par (0 = robot par), theme, map: 27 strings of 20 }] } to CUSTOM_KEY.
+// Holes with a tee and a cup become the MY HOLES course. Robot pars are cached by map signature in CPAR_KEY.
+const CUSTOM_KEY = 'pixelpar.custom.v1', CPAR_KEY = 'pixelpar.custompar.v1';
+const URLQ = new URLSearchParams(location.search);
+const TEST_ID = URLQ.get('test');   // index.html?test=<id>: the editor's TEST button
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+function customLevel(h) {
+  const map = Array.from({ length: 27 }, (_, r) => String((h.map || [])[r] || '').padEnd(COLS, ' ').slice(0, COLS));
+  const sig = hashStr(map.join('|')).toString(36);
+  return { name: String(h.name || 'MY HOLE').toUpperCase().slice(0, 18), par: h.par | 0, autoPar: !(h.par > 0), theme: h.theme | 0,
+    map, edgeFall: true, triDiag: true, warpBFS: true, bestKey: 'MY ' + h.id + ' ' + sig, sig, id: String(h.id) };
+}
+const MY_HOLES = (() => {
+  let d; try { d = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '{}'); } catch (e) { d = {}; }
+  const list = Array.isArray(d && d.holes) ? d.holes : [];
+  return list.map(customLevel).filter(L => L.map.some(r => r.includes('S')) && L.map.some(r => r.includes('H'))).slice(0, 18);
+})();
+let MY_IDX = -1;
+if (MY_HOLES.length) {
+  MY_IDX = COURSES.length;
+  COURSES.push({ name: 'MY HOLES', key: 'MY ' + hashStr(MY_HOLES.map(L => L.sig + L.par).join()).toString(36), blurb: 'Made in the editor', holes: MY_HOLES, col: '#ff5fa2', edge: '#c02f6e' });
+}
+// Robot par for editor holes left on AUTO (runs once per map, then cached). Called at start-up, after the game code exists.
+function customPars() {
+  let cache; try { cache = JSON.parse(localStorage.getItem(CPAR_KEY) || '{}') || {}; } catch (e) { cache = {}; }
+  for (const L of MY_HOLES) {
+    if (!L.autoPar) continue;
+    if (!cache[L.sig]) {
+      const seed = parseInt(L.sig, 36) | 0;
+      const r = [1, 2, 3].map(k => botShots(L, seed + k * 7919)).sort((a, b) => a - b);
+      cache[L.sig] = Math.max(2, Math.min(8, r[1] + 1));
+    }
+    L.par = cache[L.sig];
+  }
+  try { localStorage.setItem(CPAR_KEY, JSON.stringify(cache)); } catch (e) {}
+}
+
 // ------------------------------------------------------------
 //  Daily hole: a brand new course every day, built from the date.
 //  Everyone gets the same hole on the same (local) calendar day.
@@ -2063,9 +2101,13 @@ function startDaily() {
   mode = 'daily'; dailyNo = todayNumber(); dailyLvl = getDaily(dailyNo); dailyReplay = !!daily.days[dailyNo];
   lvl = 0; scores = []; load(dailyLvl); state = 'intro'; timer = 90;
 }
+// Level editor links
+const testing = () => TEST_ID !== null && cIdx === MY_IDX;
+function toEditor() { location.href = 'editor.html' + (testing() ? '#' + encodeURIComponent(TEST_ID) : ''); }
 function goTitle() { aim = null; mode = 'round'; course = LEVELS; load(0); lvl = 0; state = 'title'; }
 
 function nextHole() {
+  if (mode === 'practice' && testing()) { aim = null; load(lvl); state = 'intro'; timer = 70; return; }   // editor test: play it again
   if (mode === 'practice') { aim = null; state = 'select'; return; }
   if (mode === 'daily') {
     if (!daily.days[dailyNo]) recordDaily(MAX_STROKES, false);   // ran out of shots: still counts as today's go
@@ -3300,7 +3342,8 @@ function drawCourses() {
     utext('PAR ' + par, x + cw / 2, y + 55, '#17321d', 6.2, 'center', 700);
     utext(b === null ? 'Not played' : 'BEST ' + toPar(b), x + cw / 2, y + 62, b === null ? '#9aa9a0' : '#c98a12', 5.8, 'center', 700);
   });
-  ubutton(40, 236, 80, 14, 'BACK', goTitle, '#2fbf71', '#1c8a4f', 9);
+  ubutton(12, 236, 66, 14, 'BACK', goTitle, '#2fbf71', '#1c8a4f', 9);
+  ubutton(82, 236, 66, 14, 'MAKE HOLES', toEditor, '#ff5fa2', '#c02f6e', 8);
 }
 
 function drawPause() {
@@ -3312,8 +3355,8 @@ function drawPause() {
   let y = 128 - h / 2 + 26;
   button(36, y, W - 72, 14, 'RESUME', () => { state = pausedFrom; }); y += 18;
   if (practice) { button(36, y, W - 72, 14, 'RESTART HOLE', () => { load(lvl); state = 'play'; }); y += 18; }
-  button(36, y, W - 72, 14, practice ? 'HOLE SELECT' : mode === 'daily' ? 'QUIT' : mode === 'dround' ? 'SAVE AND QUIT' : 'QUIT ROUND', () => {
-    if (practice) { aim = null; state = 'select'; } else goTitle();
+  button(36, y, W - 72, 14, practice && testing() ? 'BACK TO EDITOR' : practice ? 'HOLE SELECT' : mode === 'daily' ? 'QUIT' : mode === 'dround' ? 'SAVE AND QUIT' : 'QUIT ROUND', () => {
+    if (practice && testing()) toEditor(); else if (practice) { aim = null; state = 'select'; } else goTitle();
   });
 }
 
@@ -3652,7 +3695,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && (state === 'play' || state === 'intro')) { pausedFrom = state; aim = null; state = 'pause'; }
 });
 
+customPars();
 load(0);
+// Opened from the level editor: ?test=<id> plays that hole straight away, ?play=my opens My Holes
+if (MY_IDX >= 0 && TEST_ID !== null) {
+  const i = MY_HOLES.findIndex(L => L.id === TEST_ID);
+  if (i >= 0) { cIdx = MY_IDX; startPractice(i); }
+} else if (MY_IDX >= 0 && URLQ.get('play') === 'my') { cIdx = MY_IDX; state = 'select'; }
 requestAnimationFrame(loop);
 </script>
 </body>

@@ -82,6 +82,16 @@ Map tiles worth knowing when designing holes:
   `stripe()` makes striped slope fields and `slat()` draws a line of diagonal wall.
 - Christmas helper: `carve(inside)` makes a hole of any shape (the night sky all round it).
 
+## Hole editor
+
+`editor.html` (the **MAKE HOLES** button under the course cards in PLAY ROUND) is a level editor for 20 x 27 holes, using the same tiles as the built-in courses.
+
+- Paint, box, frame, line, fill and pick tools, mirror painting, undo/redo, and flipping the whole hole. Right-click (or a second finger) erases.
+- **Test** plays the hole straight away (`index.html?test=<id>`); the pause menu has **BACK TO EDITOR**.
+- Holes are saved on the device (`pixelpar.custom.v1`). Up to 18 holes with a tee and a cup make the **MY HOLES** course in the game.
+- Par is either set by hand or left on Auto, where the par robot works it out the first time the game loads that map (cached in `pixelpar.custompar.v1`).
+- **Copy link** shares a single hole as a link, **Save file / Load file** back up every hole as JSON, and **Copy code** gives the hole in the same format as the course arrays in `index.html`, ready to paste into a course.
+
 ## Daily Round
 
 **DAILY ROUND** is 18 brand new holes every day, the same for everyone. Each nine gets harder as it goes.

@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hole Editor - Crazy Golf Mastery</title>
+<meta name="theme-color" content="#16232b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #101a20; --panel: #16232b; --panel2: #1e2f39; --line: #2a3d49; --text: #eef4f8; --dim: #9fb3bd;
+    --green: #2fbf71; --greenE: #1c8a4f; --pink: #ff5fa2; --pinkE: #c02f6e; --gold: #ffd25e; --red: #ff6b5e; --blue: #3fa7ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 500 14px/1.35 "Fredoka", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button {
+    background: var(--panel2); border: 0; border-bottom: 3px solid #0c151a; border-radius: 9px;
+    padding: 7px 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 36px; white-space: nowrap;
+  }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: translateY(1px); border-bottom-width: 2px; }
+  button:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+  button.go { background: var(--green); border-bottom-color: var(--greenE); color: #fff; }
+  button.pink { background: var(--pink); border-bottom-color: var(--pinkE); color: #fff; }
+  button.on { background: #3a5566; box-shadow: inset 0 0 0 2px var(--gold); }
+  button.danger:hover { background: #5a2a2a; }
+  select, input[type=text] {
+    background: var(--bg); border: 2px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 36px; width: 100%;
+  }
+  input[type=text] { text-transform: uppercase; }
+  select:focus, input:focus { outline: none; border-color: var(--gold); }
+
+  header {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top));
+    background: var(--panel); border-bottom: 2px solid #0c151a;
+  }
+  header h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .3px; }
+  header h1 span { color: var(--pink); }
+  header .sp { flex: 1; }
+
+  .app { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; }
+  aside { background: var(--panel); overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+  aside.left { border-right: 2px solid #0c151a; }
+  aside.right { border-left: 2px solid #0c151a; }
+  h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); font-weight: 700; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row > button { flex: 1; }
+  .muted { color: var(--dim); font-size: 12.5px; }
+
+  /* hole list */
+  #holeList { display: flex; flex-direction: column; gap: 6px; }
+  .hole {
+    display: flex; gap: 9px; align-items: center; padding: 6px; border-radius: 10px; background: var(--panel2); cursor: pointer;
+    border: 2px solid transparent; text-align: left; width: 100%; min-height: 0; border-bottom: 2px solid transparent;
+  }
+  .hole.sel { border-color: var(--gold); }
+  .hole canvas { width: 30px; height: 40.5px; border-radius: 3px; image-rendering: pixelated; flex: none; }
+  .hole .nm { font-weight: 700; font-size: 13.5px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+  .hole .meta { font-size: 11.5px; color: var(--dim); font-weight: 500; }
+  .hole .num { color: var(--gold); margin-right: 4px; }
+  .hole > div { min-width: 0; flex: 1; }
+
+  /* stage */
+  .stage { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .toolbar { display: flex; gap: 6px; padding: 8px 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .toolbar .grp { display: flex; gap: 4px; padding-right: 6px; border-right: 2px solid var(--line); }
+  .toolbar .grp:last-child { border-right: 0; }
+  .toolbar button { padding: 6px 9px; min-width: 38px; }
+  #wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 10px 10px; position: relative; }
+  #cv { touch-action: none; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.5); cursor: crosshair; display: block; }
+  .status { display: flex; justify-content: space-between; gap: 10px; padding: 0 12px 8px; font-size: 12.5px; color: var(--dim); min-height: 22px; }
+  .status b { color: var(--text); font-weight: 600; }
+
+  /* palette */
+  .pal-grp { margin-bottom: 8px; }
+  .pal-grp .lbl { font-size: 11.5px; color: var(--dim); margin: 0 0 4px; }
+  .pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; }
+  .pal button { padding: 2px; min-height: 0; aspect-ratio: 1; border-radius: 7px; border-bottom-width: 2px; background: #0f181d; }
+  .pal button canvas { width: 100%; height: 100%; border-radius: 4px; display: block; }
+  .pal button.on { box-shadow: 0 0 0 2px var(--gold); background: var(--gold); }
+  #tileInfo { background: var(--bg); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; color: var(--dim); min-height: 52px; }
+  #tileInfo b { color: var(--text); display: block; font-size: 14px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field label { font-size: 12px; color: var(--dim); }
+  #checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+  #checks li { padding: 5px 8px; border-radius: 7px; background: var(--bg); }
+  #checks li.err { color: #ffb4ac; box-shadow: inset 3px 0 0 var(--red); }
+  #checks li.warn { color: #ffe3a1; box-shadow: inset 3px 0 0 var(--gold); }
+  #checks li.ok { color: #a6f0c4; box-shadow: inset 3px 0 0 var(--green); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    background: #0b1216; border: 2px solid var(--line); padding: 9px 16px; border-radius: 12px; transition: .2s; z-index: 50; font-weight: 600;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .tabs { display: none; }
+
+  /* phones and small tablets: one panel at a time under the hole */
+  @media (max-width: 860px) {
+    body { overflow: auto; height: auto; min-height: 100%; }
+    .app { display: flex; flex-direction: column; }
+    .stage { order: 0; }
+    #wrap { height: min(62vh, calc((100vw - 20px) * 1.35)); flex: none; }
+    .tabs { display: flex; gap: 6px; padding: 0 10px 8px; order: 1; }
+    .tabs button { flex: 1; }
+    aside { order: 2; border: 0 !important; overflow: visible; }
+    aside.left, aside.right { display: none; }
+    body[data-tab="holes"] aside.left { display: flex; }
+    body[data-tab="tiles"] aside.right, body[data-tab="hole"] aside.right { display: flex; }
+    body[data-tab="tiles"] .sec-hole { display: none; }
+    body[data-tab="hole"] .sec-tiles { display: none; }
+    header h1 { font-size: 17px; }
+    .toolbar { padding: 6px; }
+    .toolbar .grp { padding-right: 4px; }
+    .toolbar .tl { display: none; }
+    .toolbar button { min-width: 40px; padding: 6px 8px; font-size: 16px; }
+  }
+</style>
+</head>
+<body data-tab="tiles">
+<header>
+  <button id="toGame" title="Back to the game">&#9664; Game</button>
+  <h1>Hole <span>Editor</span></h1>
+  <div class="sp"></div>
+  <button class="pink" id="testBtn" title="Play this hole now (T)">&#9654; Test</button>
+</header>
+
+<div class="app">
+  <aside class="left">
+    <div>
+      <h2>My holes</h2>
+      <div id="holeList"></div>
+    </div>
+    <div class="row">
+      <button class="go" id="newBtn">+ New</button>
+      <button id="dupBtn" title="Copy this hole">Copy</button>
+    </div>
+    <div class="row">
+      <button id="upBtn" title="Move up">&#9650;</button>
+      <button id="downBtn" title="Move down">&#9660;</button>
+      <button class="danger" id="delBtn">Delete</button>
+    </div>
+    <div>
+      <button class="go" id="playCourse" style="width:100%">&#9971; Play my course</button>
+      <p class="muted">Your holes (up to 18) make the <b>MY HOLES</b> course in the game. Holes need a tee and a cup to show up.</p>
+    </div>
+    <div>
+      <h2>Share and back up</h2>
+      <div class="row">
+        <button id="shareBtn" title="Copy a link that opens this hole in the editor">Copy link</button>
+        <button id="codeBtn" title="Copy this hole as code for index.html">Copy code</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="exportBtn">Save file</button>
+        <button id="importBtn">Load file</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="toolbar">
+      <div class="grp" id="tools">
+        <button data-tool="paint" title="Paint (B)">&#9998;<span class="tl"> Paint</span></button>
+        <button data-tool="rect" title="Filled box (R)">&#9632;<span class="tl"> Box</span></button>
+        <button data-tool="frame" title="Outline box (O)">&#9633;<span class="tl"> Frame</span></button>
+        <button data-tool="line" title="Line (L)">&#9585;<span class="tl"> Line</span></button>
+        <button data-tool="fill" title="Flood fill (F)">&#9672;<span class="tl"> Fill</span></button>
+        <button data-tool="pick" title="Pick a tile from the map (I, or Alt+click)">&#9673;<span class="tl"> Pick</span></button>
+      </div>
+      <div class="grp">
+        <button id="mirrorBtn" title="Mirror painting left-right (M)">&#8644;<span class="tl"> Mirror</span></button>
+        <button id="gridBtn" title="Show grid (G)">#</button>
+      </div>
+      <div class="grp">
+        <button id="undoBtn" title="Undo (Ctrl+Z)">&#8630;</button>
+        <button id="redoBtn" title="Redo (Ctrl+Y)">&#8631;</button>
+      </div>
+    </div>
+    <div id="wrap"><canvas id="cv"></canvas></div>
+    <div class="status"><span id="hover">Right-click (or two fingers) to erase</span><span id="curTile"></span></div>
+  </section>
+
+  <div class="tabs">
+    <button data-tab="tiles">Tiles</button>
+    <button data-tab="hole">Hole</button>
+    <button data-tab="holes">My holes</button>
+  </div>
+
+  <aside class="right">
+    <div class="sec-tiles">
+      <h2>Tiles</h2>
+      <div id="palette"></div>
+      <div id="tileInfo"></div>
+    </div>
+    <div class="sec-hole">
+      <h2>This hole</h2>
+      <div class="field"><label for="name">Name</label><input type="text" id="name" maxlength="18" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="par">Par</label><select id="par"></select></div>
+      <div class="field"><label for="theme">Look</label><select id="theme"></select></div>
+      <div class="row" style="margin-bottom:8px">
+        <button id="flipH" title="Mirror the whole hole left-right">&#8644; Flip</button>
+        <button id="flipV" title="Mirror the whole hole top-bottom">&#8645; Flip</button>
+      </div>
+      <div class="field"><label for="tpl">Start again from</label>
+        <div class="row"><select id="tpl" style="flex:1">
+          <option value="box">Walled box</option><option value="island">Island (drop all round)</option>
+          <option value="lane">Dog-leg lane</option><option value="empty">Nothing</option>
+        </select><button class="danger" id="tplBtn" style="flex:none">Reset</button></div>
+      </div>
+      <h2 style="margin-top:6px">Checks</h2>
+      <ul id="checks"></ul>
+    </div>
+  </aside>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------
+//  Hole editor for Crazy Golf Mastery.
+//  Holes are saved on this device under CUSTOM_KEY, which the game (index.html) reads
+//  to build the MY HOLES course. Map format and tile letters match the built-in courses.
+// ------------------------------------------------------------
+const COLS = 20, ROWS = 27, MAX_HOLES = 18;
+const CUSTOM_KEY = 'pixelpar.custom.v1', CPAR_KEY = 'pixelpar.custompar.v1', UI_KEY = 'pixelpar.editor.ui.v1';
+
+// The game's course looks (same order as THEMES in index.html)
+const THEMES = [
+  { name: 'Classic', void: '#223744', voidDot: '#2b4555', grassA: '#63c74d', grassB: '#58b845', wall: '#e6d3a3', wallHi: '#f7ecd0', wallSh: '#9c7a4c' },
+  { name: 'Beach', void: '#1f6fae', voidDot: '#5fb0e8', grassA: '#6fd65a', grassB: '#62ca4e', wall: '#b07a45', wallHi: '#d39b62', wallSh: '#6e4423' },
+  { name: 'Autumn', void: '#3a2617', voidDot: '#c4622d', grassA: '#9cbf48', grassB: '#90b140', wall: '#b9553c', wallHi: '#de7c5f', wallSh: '#76301f' },
+  { name: 'Frost', void: '#1d2c40', voidDot: '#e8f4ff', grassA: '#8fd3a8', grassB: '#83c99c', wall: '#e3eef6', wallHi: '#ffffff', wallSh: '#86a3b8' },
+  { name: 'Desert', void: '#6b4526', voidDot: '#8f6237', grassA: '#a9c457', grassB: '#9db94e', wall: '#e0a95f', wallHi: '#f5cc8e', wallSh: '#9a6631' },
+  { name: 'Garden', void: '#4a3322', voidDot: '#5e4330', grassA: '#6ccf5a', grassB: '#60c34f', wall: '#2f7a2c', wallHi: '#4fa548', wallSh: '#1a4a18' },
+  { name: 'Night', void: '#0c0c22', voidDot: '#ffffff', grassA: '#3d8c55', grassB: '#36804d', wall: '#5b4fc2', wallHi: '#9d8cff', wallSh: '#2c2470' },
+  { name: 'Lagoon (sea)', sea: true, void: '#1f78c8', voidDot: '#8fd0ff', grassA: '#72d65c', grassB: '#66ca50', wall: '#f1e4c4', wallHi: '#ffffff', wallSh: '#b39d6e' },
+  { name: 'Reef (sea)', sea: true, void: '#167e9e', voidDot: '#9ef0ff', grassA: '#66cf6a', grassB: '#5ac35e', wall: '#e8735a', wallHi: '#ffa48c', wallSh: '#a3402c' },
+  { name: 'Stone', void: '#1c1f26', voidDot: '#3a404c', grassA: '#5fb85a', grassB: '#55ab51', wall: '#9aa3ad', wallHi: '#c9d0d8', wallSh: '#5c636d' },
+  { name: 'Moss', void: '#1a231b', voidDot: '#33452f', grassA: '#7cbf4f', grassB: '#71b247', wall: '#7f8f76', wallHi: '#aab99f', wallSh: '#4b5946' },
+  { name: 'Crypt', void: '#17121f', voidDot: '#3b2f4d', grassA: '#4f9f6a', grassB: '#47925f', wall: '#8b7aa8', wallHi: '#b9a9d6', wallSh: '#52466a' },
+  { name: 'Candy (snow)', xmas: true, void: '#14203d', voidDot: '#ffffff', grassA: '#86cc93', grassB: '#7bc089', wall: '#f6f2ee', wallHi: '#ffffff', wallSh: '#b9aeb4', sand: '#f4f8fc', sandDot: '#c3d4e6' },
+  { name: 'Holly (snow)', xmas: true, void: '#14203d', voidDot: '#ffffff', grassA: '#86cc93', grassB: '#7bc089', wall: '#2f8a4a', wallHi: '#63c47b', wallSh: '#17502a', sand: '#f4f8fc', sandDot: '#c3d4e6' },
+  { name: 'Gingerbread (snow)', xmas: true, void: '#14203d', voidDot: '#ffffff', grassA: '#86cc93', grassB: '#7bc089', wall: '#b8743c', wallHi: '#fbf4ea', wallSh: '#6e3e18', sand: '#f4f8fc', sandDot: '#c3d4e6' },
+];
+const COL = { sand: '#ecca7f', sandDot: '#c9a35a', water: '#2f7fd0', waterHi: '#7cc0f0', ice: '#c4ecf7', slope: '#4fa83f', slopeMark: '#d9f5c9',
+  rough: '#3f9636', pit: '#20150c', bridge: '#b98550', bump: '#e2574c', bumpHi: '#ffb3a8', spring: '#b04ad8', glue: '#a45ad6', brick: '#b5523b', log: '#8a5a2e' };
+
+// Every tile the game understands. g = palette group.
+const TILES = [
+  { g: 'Basics', t: '.', n: 'Grass', d: 'Plain green to roll on.' },
+  { g: 'Basics', t: '#', n: 'Wall', d: 'Solid wall. The ball bounces off it.' },
+  { g: 'Basics', t: ' ', n: 'Nothing (drop)', d: 'Empty space. Roll off the edge and the ball goes back to where it was hit from, one shot added. Right-click paints this.' },
+  { g: 'Basics', t: 'S', n: 'Tee', d: 'Where the ball starts. One per hole: painting a new tee moves it.' },
+  { g: 'Basics', t: 'H', n: 'Cup', d: 'The hole. You can have several: sinking into any of them finishes.' },
+  { g: 'Corners', t: 'A', n: 'Corner (top left)', d: 'Diagonal wall, solid in the top-left half. Rounds off corners and makes angled banks.' },
+  { g: 'Corners', t: 'B', n: 'Corner (top right)', d: 'Diagonal wall, solid in the top-right half.' },
+  { g: 'Corners', t: 'C', n: 'Corner (bottom left)', d: 'Diagonal wall, solid in the bottom-left half.' },
+  { g: 'Corners', t: 'D', n: 'Corner (bottom right)', d: 'Diagonal wall, solid in the bottom-right half.' },
+  { g: 'Ground', t: 's', n: 'Sand', d: 'Slows the ball down a lot.' },
+  { g: 'Ground', t: 'r', n: 'Rough', d: 'Long grass: slows the ball a little.' },
+  { g: 'Ground', t: 'i', n: 'Ice', d: 'Slippery: the ball keeps rolling.' },
+  { g: 'Ground', t: 'g', n: 'Glue', d: 'The ball sticks fast.' },
+  { g: 'Ground', t: 'w', n: 'Water', d: 'Hazard: the ball goes back to where it was hit from, one shot added.' },
+  { g: 'Ground', t: 'x', n: 'Pit', d: 'Hazard, like water.' },
+  { g: 'Ground', t: 'b', n: 'Bridge', d: 'Wooden planks to cross water.' },
+  { g: 'Slopes and belts', t: '^', n: 'Slope up', d: 'Pushes the ball up the screen. Rows of slopes make a conveyor belt.' },
+  { g: 'Slopes and belts', t: 'v', n: 'Slope down', d: 'Pushes the ball down the screen.' },
+  { g: 'Slopes and belts', t: '<', n: 'Slope left', d: 'Pushes the ball left.' },
+  { g: 'Slopes and belts', t: '>', n: 'Slope right', d: 'Pushes the ball right.' },
+  { g: 'Slopes and belts', t: '7', n: 'Slope up-left', d: 'Pushes up and left. Put diagonal slopes on the corners of a belt so the ball is carried round.' },
+  { g: 'Slopes and belts', t: '9', n: 'Slope up-right', d: 'Pushes up and right.' },
+  { g: 'Slopes and belts', t: '1', n: 'Slope down-left', d: 'Pushes down and left.' },
+  { g: 'Slopes and belts', t: '3', n: 'Slope down-right', d: 'Pushes down and right.' },
+  { g: 'Obstacles', t: 'o', n: 'Bumper', d: 'A bouncy red post.' },
+  { g: 'Obstacles', t: 'O', n: 'Log', d: 'A soft round post: the ball dribbles off it.' },
+  { g: 'Obstacles', t: 'P', n: 'Spring post', d: 'Fires the ball back off faster than it hit.' },
+  { g: 'Obstacles', t: 'k', n: 'Brick', d: 'A wall block that breaks after two knocks.' },
+  { g: 'Obstacles', t: 'Q', n: 'Spring corner (top left)', d: 'A diagonal wall made of springs: fires the ball off faster.' },
+  { g: 'Obstacles', t: 'W', n: 'Spring corner (top right)', d: 'A diagonal wall made of springs.' },
+  { g: 'Obstacles', t: 'Z', n: 'Spring corner (bottom left)', d: 'A diagonal wall made of springs.' },
+  { g: 'Obstacles', t: 'X', n: 'Spring corner (bottom right)', d: 'A diagonal wall made of springs.' },
+  { g: 'Gadgets', t: 'T', n: 'Teleporter', d: 'Place exactly two. Roll into one and pop out of the other.' },
+  { g: 'Gadgets', t: 'U', n: 'Teleporter (2nd pair)', d: 'A second, separate pair of teleporters (teal). Place exactly two.' },
+  { g: 'Gadgets', t: 'V', n: 'Whirlpool', d: 'Hazard: drags a slow ball in, one shot added.' },
+];
+const TILE = Object.fromEntries(TILES.map(x => [x.t, x]));
+const FLIP_V = { A: 'C', C: 'A', B: 'D', D: 'B', Q: 'Z', Z: 'Q', W: 'X', X: 'W', '^': 'v', v: '^', '7': '1', '1': '7', '9': '3', '3': '9' };
+const FLIP_H = { A: 'B', B: 'A', C: 'D', D: 'C', Q: 'W', W: 'Q', Z: 'X', X: 'Z', '<': '>', '>': '<', '7': '9', '9': '7', '1': '3', '3': '1' };
+const TRI = { A: [[0, 0], [1, 0], [0, 1]], B: [[0, 0], [1, 0], [1, 1]], C: [[0, 0], [1, 1], [0, 1]], D: [[1, 0], [1, 1], [0, 1]] };
+const SPRING_OF = { Q: 'A', W: 'B', Z: 'C', X: 'D' };
+const ARROW = { '>': [1, 0], '<': [-1, 0], 'v': [0, 1], '^': [0, -1], '7': [-1, -1], '9': [1, -1], '1': [-1, 1], '3': [1, 1] };
+
+// ---------------- storage ----------------
+const safeGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const safeSet = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+const sigOf = map => hashStr(map.join('|')).toString(36);   // same signature the game uses for robot pars
+
+function cleanMap(m) {
+  return Array.from({ length: ROWS }, (_, r) => [...String((m || [])[r] || '').padEnd(COLS, ' ').slice(0, COLS)].map(ch => TILE[ch] ? ch : ' ').join(''));
+}
+function cleanHole(h) {
+  return { id: String(h.id || newId()), name: String(h.name || 'NEW HOLE').toUpperCase().slice(0, 18), par: Math.max(0, Math.min(9, h.par | 0)),
+    theme: Math.max(0, Math.min(THEMES.length - 1, h.theme | 0)), map: cleanMap(h.map) };
+}
+function loadHoles() {
+  let d; try { d = JSON.parse(safeGet(CUSTOM_KEY) || '{}'); } catch (e) { d = {}; }
+  return (Array.isArray(d && d.holes) ? d.holes : []).map(cleanHole);
+}
+let holes = loadHoles();
+let saveT = 0;
+function save(now) {
+  clearTimeout(saveT);
+  const go = () => { if (!safeSet(CUSTOM_KEY, JSON.stringify({ v: 1, holes }))) toast('Could not save on this device'); };
+  if (now) go(); else saveT = setTimeout(go, 250);
+}
+
+// ---------------- templates ----------------
+function template(kind) {
+  const g = Array.from({ length: ROWS }, () => Array(COLS).fill(' '));
+  const box = (c0, r0, c1, r1, t) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) g[r][c] = t; };
+  if (kind === 'box') { box(0, 0, 19, 26, '#'); box(1, 1, 18, 25, '.'); g[23][9] = 'S'; g[3][10] = 'H'; }
+  if (kind === 'island') {
+    for (let r = 1; r < 26; r++) for (let c = 1; c < 19; c++) if (((c + .5 - 10) / 8.2) ** 2 + ((r + .5 - 13.5) / 12.2) ** 2 <= 1) g[r][c] = '.';
+    g[22][10] = 'S'; g[4][9] = 'H';
+  }
+  if (kind === 'lane') {
+    box(2, 2, 17, 9, '#'); box(2, 9, 8, 25, '#'); box(3, 3, 16, 8, '.'); box(3, 9, 7, 24, '.');
+    g[3][3] = 'A'; g[3][16] = 'B'; g[8][16] = 'D'; g[24][3] = 'C'; g[24][7] = 'D'; g[9][8] = 'D';
+    g[22][5] = 'S'; g[5][14] = 'H';
+  }
+  return g.map(r => r.join(''));
+}
+
+// ---------------- state ----------------
+let ui = { tile: '#', tool: 'paint', grid: true, mirror: false, tab: 'tiles', cur: null };
+try { Object.assign(ui, JSON.parse(safeGet(UI_KEY) || '{}')); } catch (e) {}
+const saveUi = () => safeSet(UI_KEY, JSON.stringify(ui));
+if (!TILE[ui.tile]) ui.tile = '#';
+
+let cur = null;              // the hole being edited
+let undoS = [], redoS = [];  // map snapshots
+let preview = null;          // map shown while dragging a box or line
+let hover = null;
+
+function select(id) {
+  cur = holes.find(h => h.id === id) || holes[0];
+  ui.cur = cur ? cur.id : null; saveUi();
+  undoS = []; redoS = [];
+  renderAll();
+}
+function addHole(h) {
+  if (holes.length >= MAX_HOLES) { toast('You can have ' + MAX_HOLES + ' holes (a full course)'); return null; }
+  holes.push(h); save(true); select(h.id); return h;
+}
+
+// ---------------- drawing ----------------
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let S = 20;   // CSS pixels per tile
+
+function tri(g, x, y, s, k) { const p = TRI[k]; g.beginPath(); g.moveTo(x + p[0][0] * s, y + p[0][1] * s); g.lineTo(x + p[1][0] * s, y + p[1][1] * s); g.lineTo(x + p[2][0] * s, y + p[2][1] * s); g.closePath(); }
+function disc(g, cx, cy, r, fill) { g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); }
+function arrow(g, cx, cy, dx, dy, s, col) {
+  const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+  const L = s * 0.3, hw = s * 0.2;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1, s * 0.1); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx - dx * L, cy - dy * L); g.lineTo(cx + dx * L * 0.3, cy + dy * L * 0.3); g.stroke();
+  g.beginPath(); g.moveTo(cx + dx * L, cy + dy * L); g.lineTo(cx + dx * L * 0.1 - dy * hw, cy + dy * L * 0.1 + dx * hw); g.lineTo(cx + dx * L * 0.1 + dy * hw, cy + dy * L * 0.1 - dx * hw); g.closePath(); g.fill();
+}
+function grass(g, x, y, s, th, c, r) { g.fillStyle = (c + r) & 1 ? th.grassB : th.grassA; g.fillRect(x, y, s, s); }
+function wallBlock(g, x, y, s, th) {
+  g.fillStyle = th.wall; g.fillRect(x, y, s, s);
+  g.fillStyle = th.wallHi; g.fillRect(x, y, s, Math.max(1, s * 0.16));
+  g.fillStyle = th.wallSh; g.fillRect(x, y + s * 0.8, s, s * 0.2);
+}
+
+// Draw tile t at (x, y), size s, for map cell (c, r)
+function drawTile(g, t, x, y, s, th, c = 0, r = 0) {
+  const cx = x + s / 2, cy = y + s / 2;
+  if (t === ' ') {
+    g.fillStyle = th.void; g.fillRect(x, y, s, s);
+    if (th.sea) { g.strokeStyle = th.voidDot; g.globalAlpha = .35; g.lineWidth = Math.max(1, s * .07); g.beginPath(); g.moveTo(x + s * .2, cy); g.quadraticCurveTo(x + s * .35, cy - s * .12, x + s * .5, cy); g.quadraticCurveTo(x + s * .65, cy + s * .12, x + s * .8, cy); g.stroke(); g.globalAlpha = 1; }
+    else if ((c * 7 + r * 3) % 5 === 0) { g.fillStyle = th.voidDot; g.fillRect(cx - s * .06, cy - s * .06, s * .12, s * .12); }
+    return;
+  }
+  if (t === '#') { wallBlock(g, x, y, s, th); return; }
+  if (t === 'k') {
+    g.fillStyle = th.xmas ? '#d8343a' : COL.brick; g.fillRect(x, y, s, s);
+    g.fillStyle = th.xmas ? '#ffd25e' : '#e8d3b0';
+    if (th.xmas) { g.fillRect(cx - s * .07, y, s * .14, s); g.fillRect(x, cy - s * .07, s, s * .14); }
+    else { const m = Math.max(1, s * .08); g.fillRect(x, cy - m / 2, s, m); g.fillRect(x + s * .45, y, m, s / 2); g.fillRect(x + s * .15, cy, m, s / 2); g.fillRect(x + s * .75, cy, m, s / 2); }
+    return;
+  }
+  const ground = { s: th.sand || COL.sand, r: COL.rough, i: COL.ice, g: COL.glue, w: COL.water, x: COL.pit, b: COL.bridge }[t];
+  if (ground) {
+    g.fillStyle = ground; g.fillRect(x, y, s, s);
+    if (t === 's') { g.fillStyle = th.sandDot || COL.sandDot; for (const [a, b] of [[.25, .3], [.7, .2], [.5, .65], [.2, .8], [.8, .75]]) g.fillRect(x + a * s, y + b * s, Math.max(1, s * .08), Math.max(1, s * .08)); }
+    if (t === 'r') { g.fillStyle = '#2f7a28'; for (const [a, b] of [[.2, .3], [.6, .25], [.4, .7], [.8, .65]]) g.fillRect(x + a * s, y + b * s, Math.max(1, s * .07), s * .2); }
+    if (t === 'i') { g.fillStyle = '#fff'; g.globalAlpha = .7; g.fillRect(x + s * .2, y + s * .25, s * .35, Math.max(1, s * .07)); g.fillRect(x + s * .5, y + s * .65, s * .3, Math.max(1, s * .07)); g.globalAlpha = 1; }
+    if (t === 'g') { disc(g, x + s * .3, y + s * .35, s * .12, '#c98af0'); disc(g, x + s * .68, y + s * .62, s * .09, '#c98af0'); }
+    if (t === 'w') { g.strokeStyle = COL.waterHi; g.lineWidth = Math.max(1, s * .07); g.beginPath(); g.moveTo(x + s * .2, cy); g.quadraticCurveTo(x + s * .35, cy - s * .14, x + s * .5, cy); g.quadraticCurveTo(x + s * .65, cy + s * .14, x + s * .8, cy); g.stroke(); }
+    if (t === 'x') { g.fillStyle = '#000'; g.globalAlpha = .5; g.fillRect(x + s * .12, y + s * .12, s * .76, s * .76); g.globalAlpha = 1; }
+    if (t === 'b') { g.fillStyle = '#7a5530'; const m = Math.max(1, s * .07); for (let k = 1; k < 4; k++) g.fillRect(x, y + k * s / 4 - m / 2, s, m); }
+    return;
+  }
+  if (ARROW[t]) {
+    g.fillStyle = COL.slope; g.fillRect(x, y, s, s);
+    arrow(g, cx, cy, ARROW[t][0], ARROW[t][1], s, COL.slopeMark);
+    return;
+  }
+  grass(g, x, y, s, th, c, r);
+  if (TRI[t]) { tri(g, x, y, s, t); g.fillStyle = th.wall; g.fill(); g.strokeStyle = th.wallSh; g.lineWidth = Math.max(1, s * .06); g.stroke(); return; }
+  if (SPRING_OF[t]) {
+    g.save(); tri(g, x, y, s, SPRING_OF[t]); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, s, s);
+    g.strokeStyle = COL.spring; g.lineWidth = s * .14; for (let k = -1; k < 3; k++) { g.beginPath(); g.moveTo(x + k * s * .35, y); g.lineTo(x + k * s * .35 + s, y + s); g.stroke(); }
+    g.restore(); return;
+  }
+  switch (t) {
+    case 'S':
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + s * .12, y + s * .12, s * .76, s * .76);
+      disc(g, cx, cy, s * .2, '#fff'); disc(g, cx - s * .05, cy - s * .05, s * .07, '#dfe8ec'); break;
+    case 'H':
+      disc(g, cx, cy + s * .08, s * .3, '#0d1418');
+      g.fillStyle = '#fff'; g.fillRect(cx - s * .03, y + s * .02, Math.max(1, s * .06), s * .55);
+      g.fillStyle = '#ff4d4d'; g.beginPath(); g.moveTo(cx + s * .03, y + s * .04); g.lineTo(cx + s * .4, y + s * .15); g.lineTo(cx + s * .03, y + s * .28); g.fill(); break;
+    case 'o': disc(g, cx, cy, s * .38, COL.bump); disc(g, cx - s * .1, cy - s * .1, s * .12, COL.bumpHi); break;
+    case 'O': disc(g, cx, cy, s * .42, th.xmas ? '#2f8a4a' : COL.log); disc(g, cx, cy, s * .24, th.xmas ? '#63c47b' : '#c08a52'); disc(g, cx, cy, s * .08, th.xmas ? '#2f8a4a' : COL.log); break;
+    case 'P': disc(g, cx, cy, s * .44, COL.spring); disc(g, cx, cy, s * .3, '#fff'); disc(g, cx, cy, s * .17, COL.spring); break;
+    case 'T': case 'U': {
+      const ring = t === 'T' ? '#7d4dff' : '#2fd6c4';
+      disc(g, cx, cy, s * .42, ring); disc(g, cx, cy, s * .28, '#0d1418');
+      g.fillStyle = '#fff'; g.font = '700 ' + s * .34 + 'px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(t === 'T' ? '1' : '2', cx, cy + s * .02); break;
+    }
+    case 'V':
+      disc(g, cx, cy, s * .44, '#1b6fc0');
+      g.strokeStyle = '#8fd0ff'; g.lineWidth = Math.max(1, s * .08); g.beginPath();
+      for (let k = 0; k < 40; k++) { const a = k * .38, rr = s * .38 * (1 - k / 40); g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      g.stroke(); break;
+  }
+}
+
+function fit() {
+  const w = document.getElementById('wrap');
+  const aw = w.clientWidth - 20, ah = w.clientHeight - 16;
+  S = Math.max(8, Math.floor(Math.min(aw / COLS, ah / ROWS)));
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = S * COLS + 'px'; cv.style.height = S * ROWS + 'px';
+  cv.width = Math.round(S * COLS * dpr); cv.height = Math.round(S * ROWS * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!cur) return;
+  const th = THEMES[cur.theme] || THEMES[0], map = preview || cur.map;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) drawTile(ctx, map[r][c], c * S, r * S, S, th, c, r);
+  if (ui.grid) {
+    ctx.strokeStyle = 'rgba(0,0,0,.16)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let c = 1; c < COLS; c++) { ctx.moveTo(c * S + .5, 0); ctx.lineTo(c * S + .5, ROWS * S); }
+    for (let r = 1; r < ROWS; r++) { ctx.moveTo(0, r * S + .5); ctx.lineTo(COLS * S, r * S + .5); }
+    ctx.stroke();
+  }
+  if (ui.mirror) {
+    ctx.strokeStyle = 'rgba(255,95,162,.85)'; ctx.setLineDash([S * .3, S * .2]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(COLS / 2 * S, 0); ctx.lineTo(COLS / 2 * S, ROWS * S); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (hover && !drag) {
+    const cells = [[hover.c, hover.r]]; if (ui.mirror) cells.push([COLS - 1 - hover.c, hover.r]);
+    for (const [c, r] of cells) {
+      ctx.strokeStyle = '#ffd25e'; ctx.lineWidth = 2; ctx.strokeRect(c * S + 1, r * S + 1, S - 2, S - 2);
+    }
+  }
+}
+
+function thumb(h, scale = 3) {
+  const c = document.createElement('canvas'); c.width = COLS * scale; c.height = ROWS * scale;
+  const g = c.getContext('2d'), th = THEMES[h.theme] || THEMES[0];
+  for (let r = 0; r < ROWS; r++) for (let x = 0; x < COLS; x++) drawTile(g, h.map[r][x], x * scale, r * scale, scale, th, x, r);
+  return c;
+}
+
+// ---------------- editing ----------------
+const setCell = (m, c, r, t) => { if (r >= 0 && r < ROWS && c >= 0 && c < COLS) m[r][c] = t; };
+const toGrid = map => map.map(r => [...r]);
+const fromGrid = g => g.map(r => r.join(''));
+function stamp(g, c, r, t) {
+  if (t === 'S') for (const row of g) for (let k = 0; k < COLS; k++) if (row[k] === 'S') row[k] = '.';   // only one tee
+  setCell(g, c, r, t);
+  if (ui.mirror) { const mc = COLS - 1 - c; if (mc !== c && t !== 'S') setCell(g, mc, r, FLIP_H[t] || t); }
+}
+function lineCells(c0, r0, c1, r1) {
+  const out = [], n = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0));
+  for (let k = 0; k <= n; k++) out.push([Math.round(c0 + (c1 - c0) * k / (n || 1)), Math.round(r0 + (r1 - r0) * k / (n || 1))]);
+  return out;
+}
+function shapeCells(tool, a, b) {
+  if (tool === 'line') return lineCells(a.c, a.r, b.c, b.r);
+  const c0 = Math.min(a.c, b.c), c1 = Math.max(a.c, b.c), r0 = Math.min(a.r, b.r), r1 = Math.max(a.r, b.r), out = [];
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (tool === 'rect' || r === r0 || r === r1 || c === c0 || c === c1) out.push([c, r]);
+  return out;
+}
+function flood(g, c, r, t) {
+  const from = g[r][c]; if (from === t) return;
+  const q = [[c, r]];
+  while (q.length) {
+    const [x, y] = q.pop();
+    if (y < 0 || y >= ROWS || x < 0 || x >= COLS || g[y][x] !== from) continue;
+    g[y][x] = t; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+}
+function commit(newMap) {
+  if (newMap.join('') === cur.map.join('')) return false;
+  undoS.push(cur.map); if (undoS.length > 200) undoS.shift(); redoS = [];
+  cur.map = newMap; save(); renderAfterEdit(); return true;
+}
+function undo() { if (!undoS.length) return; redoS.push(cur.map); cur.map = undoS.pop(); save(); renderAfterEdit(); }
+function redo() { if (!redoS.length) return; undoS.push(cur.map); cur.map = redoS.pop(); save(); renderAfterEdit(); }
+
+// ---------------- pointer input ----------------
+let drag = null;   // { start, tool, tile, g, last }
+function cellAt(e) {
+  const b = cv.getBoundingClientRect();
+  const c = Math.floor((e.clientX - b.left) / S), r = Math.floor((e.clientY - b.top) / S);
+  return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { c, r } : null;
+}
+const touches = new Set();
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  if (!cur) return;
+  touches.add(e.pointerId);
+  if (e.pointerType === 'touch' && touches.size === 2 && drag) {   // second finger: switch the stroke to erasing
+    drag.tile = ' '; drag.g = toGrid(drag.base); applyDrag(drag.last); return;
+  }
+  if (touches.size > 1) return;
+  const at = cellAt(e); if (!at) return;
+  cv.setPointerCapture(e.pointerId);
+  let tool = ui.tool, tile = ui.tile;
+  if (e.button === 2) tile = ' ';
+  if (e.altKey || tool === 'pick') { pickTile(cur.map[at.r][at.c]); return; }
+  if (tool === 'fill') { const g = toGrid(cur.map); flood(g, at.c, at.r, tile); if (tile === 'S') { const g2 = toGrid(cur.map); stamp(g2, at.c, at.r, 'S'); commit(fromGrid(g2)); } else commit(fromGrid(g)); return; }
+  drag = { start: at, last: at, tool, tile, base: cur.map, g: toGrid(cur.map) };
+  applyDrag(at);
+});
+cv.addEventListener('pointermove', e => {
+  const at = cellAt(e);
+  if (!drag) { setHover(at); return; }
+  if (!at || (at.c === drag.last.c && at.r === drag.last.r)) return;
+  applyDrag(at);
+});
+function endDrag(e) {
+  touches.delete(e.pointerId);
+  if (!drag || touches.size) return;
+  const d = drag; drag = null; preview = null;
+  if (!commit(fromGrid(d.g))) draw();
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
+
+function applyDrag(at) {
+  const d = drag;
+  if (d.tool === 'paint') {
+    for (const [c, r] of lineCells(d.last.c, d.last.r, at.c, at.r)) stamp(d.g, c, r, d.tile);
+  } else {
+    d.g = toGrid(d.base);
+    for (const [c, r] of shapeCells(d.tool, d.start, at)) stamp(d.g, c, r, d.tile);
+  }
+  d.last = at; preview = fromGrid(d.g); setHover(at);
+}
+function setHover(at) {
+  hover = at;
+  const el = document.getElementById('hover');
+  if (at && cur) {
+    const t = TILE[cur.map[at.r][at.c]];
+    el.innerHTML = 'Column <b>' + (at.c + 1) + '</b>, row <b>' + (at.r + 1) + '</b>: ' + t.n;
+  } else el.textContent = matchMedia('(pointer: coarse)').matches ? 'Two fingers erase' : 'Right-click erases, Alt+click picks a tile';
+  draw();
+}
+
+// ---------------- palette ----------------
+function buildPalette() {
+  const box = document.getElementById('palette'); box.innerHTML = '';
+  const th = THEMES[cur ? cur.theme : 0];
+  const groups = [...new Set(TILES.map(t => t.g))];
+  for (const gname of groups) {
+    const wrap = document.createElement('div'); wrap.className = 'pal-grp';
+    wrap.innerHTML = '<div class="lbl">' + gname + '</div>';
+    const grid = document.createElement('div'); grid.className = 'pal';
+    for (const t of TILES.filter(x => x.g === gname)) {
+      const b = document.createElement('button'); b.title = t.n; b.dataset.t = t.t;
+      const c = document.createElement('canvas'); c.width = 48; c.height = 48;
+      drawTile(c.getContext('2d'), t.t, 0, 0, 48, th, t.t === '.' ? 0 : 1, 0);
+      b.appendChild(c); b.onclick = () => pickTile(t.t);
+      grid.appendChild(b);
+    }
+    wrap.appendChild(grid); box.appendChild(wrap);
+  }
+  markPalette();
+}
+function markPalette() {
+  document.querySelectorAll('.pal button').forEach(b => b.classList.toggle('on', b.dataset.t === ui.tile));
+  const t = TILE[ui.tile];
+  document.getElementById('tileInfo').innerHTML = '<b>' + t.n + '</b>' + t.d;
+  document.getElementById('curTile').innerHTML = 'Painting: <b>' + t.n + '</b>';
+}
+function pickTile(t) {
+  ui.tile = t; if (ui.tool === 'pick') ui.tool = 'paint';
+  saveUi(); markPalette(); markTools();
+}
+function markTools() {
+  document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === ui.tool));
+  document.getElementById('mirrorBtn').classList.toggle('on', ui.mirror);
+  document.getElementById('gridBtn').classList.toggle('on', ui.grid);
+  document.getElementById('undoBtn').disabled = !undoS.length;
+  document.getElementById('redoBtn').disabled = !redoS.length;
+}
+document.querySelectorAll('#tools button').forEach(b => b.onclick = () => { ui.tool = b.dataset.tool; saveUi(); markTools(); });
+document.getElementById('mirrorBtn').onclick = () => { ui.mirror = !ui.mirror; saveUi(); markTools(); draw(); };
+document.getElementById('gridBtn').onclick = () => { ui.grid = !ui.grid; saveUi(); markTools(); draw(); };
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('redoBtn').onclick = redo;
+
+// ---------------- checks ----------------
+function checks(h) {
+  const out = [], m = h.map, cnt = t => m.reduce((a, r) => a + [...r].filter(x => x === t).length, 0);
+  const tees = cnt('S'), cups = cnt('H'), t1 = cnt('T'), t2 = cnt('U');
+  if (!tees) out.push(['err', 'Add a tee (the ball needs somewhere to start).']);
+  if (!cups) out.push(['err', 'Add a cup.']);
+  if (t1 && t1 !== 2) out.push(['warn', 'Teleporters work in pairs: there are ' + t1 + ' purple ones, it needs exactly 2.']);
+  if (t2 && t2 !== 2) out.push(['warn', 'There are ' + t2 + ' teal teleporters, it needs exactly 2.']);
+  if (tees && cups) {
+    // Can the ball get from the tee to a cup? (walls, drops, water and pits block; bricks break; teleporters link)
+    let s; m.forEach((row, r) => [...row].forEach((t, c) => { if (t === 'S') s = [c, r]; }));
+    const block = t => t === '#' || t === ' ' || t === 'w' || t === 'x' || t === 'V';
+    const pairs = {}; m.forEach((row, r) => [...row].forEach((t, c) => { if (t === 'T' || t === 'U') (pairs[t] = pairs[t] || []).push([c, r]); }));
+    const seen = new Set([s.join()]), q = [s]; let found = false;
+    while (q.length && !found) {
+      const [c, r] = q.shift(), t = m[r][c];
+      if (t === 'H') { found = true; break; }
+      const next = [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]];
+      if ((t === 'T' || t === 'U') && pairs[t].length === 2) next.push(...pairs[t].filter(p => p[0] !== c || p[1] !== r));
+      for (const [nc, nr] of next) {
+        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || seen.has(nc + ',' + nr) || block(m[nr][nc])) continue;
+        seen.add(nc + ',' + nr); q.push([nc, nr]);
+      }
+    }
+    if (!found) out.push(['warn', 'The cup looks cut off from the tee (walls, drops, water or pits in the way).']);
+  }
+  const edge = m.some((row, r) => [...row].some((t, c) => t !== ' ' && t !== '#' && !TRI[t] && !SPRING_OF[t] && t !== 'k' && (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1)));
+  if (edge) out.push(['warn', 'Some ground touches the edge of the map. That is fine, but the ball will drop off there.']);
+  if (!out.length) out.push(['ok', 'Ready to play. Press Test to try it.']);
+  return out;
+}
+
+// ---------------- panels ----------------
+const $ = id => document.getElementById(id);
+function renderList() {
+  const list = $('holeList'); list.innerHTML = '';
+  const cache = (() => { try { return JSON.parse(safeGet(CPAR_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+  holes.forEach((h, i) => {
+    const b = document.createElement('button'); b.className = 'hole' + (cur && h.id === cur.id ? ' sel' : '');
+    b.appendChild(thumb(h, 3));
+    const ok = h.map.some(r => r.includes('S')) && h.map.some(r => r.includes('H'));
+    const par = h.par || cache[sigOf(h.map)];
+    const info = document.createElement('div');
+    info.innerHTML = '<div class="nm"><span class="num">' + (i + 1) + '</span></div><div class="meta"></div>';
+    info.querySelector('.nm').append(h.name || 'NEW HOLE');
+    info.querySelector('.meta').textContent = !ok ? 'Needs a tee and a cup' : par ? 'Par ' + par + (h.par ? '' : ' (robot)') : 'Par: robot decides';
+    b.appendChild(info);
+    b.onclick = () => { if (!cur || cur.id !== h.id) select(h.id); if (matchMedia('(max-width: 860px)').matches) setTab('tiles'); };
+    list.appendChild(b);
+  });
+  if (!holes.length) list.innerHTML = '<p class="muted">No holes yet.</p>';
+  $('newBtn').disabled = $('dupBtn').disabled = holes.length >= MAX_HOLES;
+  const i = holes.indexOf(cur);
+  $('upBtn').disabled = i <= 0; $('downBtn').disabled = i < 0 || i >= holes.length - 1;
+  $('delBtn').disabled = !cur;
+}
+function renderHole() {
+  if (!cur) return;
+  if (document.activeElement !== $('name')) $('name').value = cur.name;
+  $('theme').value = cur.theme;
+  const cache = (() => { try { return JSON.parse(safeGet(CPAR_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+  const robot = cache[sigOf(cur.map)];
+  $('par').options[0].textContent = robot ? 'Auto: robot says ' + robot : 'Auto (robot works it out when you play)';
+  $('par').value = cur.par || 0;
+  $('checks').innerHTML = '';
+  for (const [k, msg] of checks(cur)) { const li = document.createElement('li'); li.className = k; li.textContent = msg; $('checks').appendChild(li); }
+  const ok = !checks(cur).some(x => x[0] === 'err');
+  $('testBtn').disabled = !ok;
+}
+function renderAfterEdit() { renderList(); renderHole(); markTools(); draw(); }
+function renderAll() { buildPalette(); renderAfterEdit(); fit(); }
+
+THEMES.forEach((t, i) => $('theme').add(new Option(t.name, i)));
+$('par').add(new Option('Auto', 0));
+for (let p = 2; p <= 8; p++) $('par').add(new Option('Par ' + p, p));
+$('name').oninput = () => { cur.name = $('name').value.toUpperCase().slice(0, 18); save(); renderList(); };
+$('par').onchange = () => { cur.par = +$('par').value; save(); renderAfterEdit(); };
+$('theme').onchange = () => { cur.theme = +$('theme').value; save(); buildPalette(); renderAfterEdit(); };
+$('flipH').onclick = () => commit(cur.map.map(r => [...r].reverse().map(t => FLIP_H[t] || t).join('')));
+$('flipV').onclick = () => commit(cur.map.slice().reverse().map(r => [...r].map(t => FLIP_V[t] || t).join('')));
+$('tplBtn').onclick = () => { if (commit(template($('tpl').value))) toast('Reset (Undo brings it back)'); };
+
+$('newBtn').onclick = () => {
+  const n = holes.length + 1;
+  addHole({ id: newId(), name: 'HOLE ' + n, par: 0, theme: cur ? cur.theme : 0, map: template('box') });
+};
+$('dupBtn').onclick = () => { if (cur) addHole({ ...cur, id: newId(), name: (cur.name + ' 2').slice(0, 18), map: cur.map.slice() }); };
+$('delBtn').onclick = () => {
+  if (!cur || !confirm('Delete "' + cur.name + '"? This cannot be undone.')) return;
+  const i = holes.indexOf(cur); holes.splice(i, 1);
+  if (!holes.length) holes.push({ id: newId(), name: 'HOLE 1', par: 0, theme: 0, map: template('box') });
+  save(true); select(holes[Math.max(0, i - 1)].id);
+};
+function move(d) { const i = holes.indexOf(cur), j = i + d; if (j < 0 || j >= holes.length) return; [holes[i], holes[j]] = [holes[j], holes[i]]; save(true); renderList(); }
+$('upBtn').onclick = () => move(-1);
+$('downBtn').onclick = () => move(1);
+
+// ---------------- game links ----------------
+function test() {
+  if (!cur || $('testBtn').disabled) return;
+  save(true); location.href = 'index.html?test=' + encodeURIComponent(cur.id);
+}
+$('testBtn').onclick = test;
+$('toGame').onclick = () => { save(true); location.href = 'index.html'; };
+$('playCourse').onclick = () => {
+  save(true);
+  if (!holes.some(h => checks(h).every(x => x[0] !== 'err'))) { toast('Give a hole a tee and a cup first'); return; }
+  location.href = 'index.html?play=my';
+};
+
+// ---------------- share, export, import ----------------
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch (e) { prompt('Copy this:', text); }
+}
+$('shareBtn').onclick = () => {
+  const { name, par, theme, map } = cur;
+  copy(location.href.split('#')[0] + '#h=' + b64e(JSON.stringify({ name, par, theme, map })), 'Link copied: anyone who opens it gets a copy of this hole');
+};
+$('codeBtn').onclick = () => {
+  const lines = cur.map.map(r => '    ' + JSON.stringify(r)).join(',\n');
+  const extra = (cur.par ? ', par: ' + cur.par : '') + (cur.theme ? ', theme: ' + cur.theme : '');
+  copy('  { name: ' + JSON.stringify(cur.name) + extra + ', map: [\n' + lines + ' ]},\n', 'Copied as code for a course in index.html');
+};
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify({ v: 1, holes }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-holes.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const list = (Array.isArray(d) ? d : d.holes || [d]).filter(h => h && Array.isArray(h.map));
+    if (!list.length) throw new Error('no holes');
+    let n = 0;
+    for (const h of list) { if (holes.length >= MAX_HOLES) break; holes.push(cleanHole({ ...h, id: newId() })); n++; }
+    save(true); select(holes[holes.length - 1].id);
+    toast(n < list.length ? 'Added ' + n + ' holes (the course is full at ' + MAX_HOLES + ')' : 'Added ' + n + (n === 1 ? ' hole' : ' holes'));
+  } catch (err) { toast('That file is not a holes file'); }
+};
+function readHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h.startsWith('h=')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const d = cleanHole({ ...JSON.parse(b64d(h.slice(2))), id: newId() });
+      if (addHole(d)) toast('Added the shared hole "' + d.name + '"');
+    } catch (e) { toast('That hole link is broken'); }
+    return true;
+  }
+  if (h && holes.some(x => x.id === h)) { history.replaceState(null, '', location.pathname + location.search); select(h); return true; }
+  return false;
+}
+
+// ---------------- tabs (phones) ----------------
+function setTab(t) {
+  ui.tab = t; saveUi(); document.body.dataset.tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+// ---------------- keys ----------------
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tool = { b: 'paint', r: 'rect', o: 'frame', l: 'line', f: 'fill', i: 'pick' }[k];
+  if (tool) { ui.tool = tool; saveUi(); markTools(); }
+  else if (k === 'm') $('mirrorBtn').click();
+  else if (k === 'g') $('gridBtn').click();
+  else if (k === 't') test();
+});
+
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+
+// Another tab (or the game) changed the saved holes: pick the changes up
+addEventListener('storage', e => {
+  if (e.key !== CUSTOM_KEY && e.key !== CPAR_KEY) return;
+  if (e.key === CUSTOM_KEY) { holes = loadHoles(); cur = holes.find(h => cur && h.id === cur.id) || holes[0]; }
+  renderAfterEdit();
+});
+addEventListener('pageshow', () => { renderList(); if (cur) renderHole(); });   // robot pars may have arrived while testing
+addEventListener('resize', fit);
+if ('ResizeObserver' in window) new ResizeObserver(fit).observe($('wrap'));
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------------- start ----------------
+if (!holes.length) { holes.push({ id: newId(), name: 'HOLE 1', par: 0, theme: 0, map: template('box') }); save(true); }
+setTab(ui.tab || 'tiles');
+if (!readHash()) select(ui.cur);
+setHover(null);
+if (document.fonts) document.fonts.ready.then(() => { buildPalette(); draw(); });
+</script>
+</body>
+</html>
