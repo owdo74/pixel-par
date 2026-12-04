@@ -86,7 +86,8 @@ Map tiles worth knowing when designing holes:
 
 `editor.html` (the **MAKE HOLES** button under the course cards in PLAY ROUND) is a level editor for 20 x 27 holes, using the same tiles as the built-in courses.
 
-- Paint, box, frame, line, fill and pick tools, mirror painting, undo/redo, and flipping the whole hole. Right-click (or a second finger) erases.
+- Paint, erase, box, frame, line, fill and pick tools, brush sizes 1-3, mirror painting, undo/redo, and flipping the whole hole. Every tile is listed by name with what it does, and **? Help** shows a quick guide (it opens by itself the first time).
+- Smart tiles: **Auto corner** turns to fit the walls it is painted next to, and **Auto slope** points the way you drag (turns get a diagonal so belts carry the ball round; tap a slope to turn it). **Round off all corners** puts a corner in every square corner of grass.
 - **Test** plays the hole straight away (`index.html?test=<id>`); the pause menu has **BACK TO EDITOR**.
 - Holes are saved on the device (`pixelpar.custom.v1`). Up to 18 holes with a tee and a cup make the **MY HOLES** course in the game.
 - Par is either set by hand or left on Auto, where the par robot works it out the first time the game loads that map (cached in `pixelpar.custompar.v1`).

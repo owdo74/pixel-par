@@ -77,21 +77,53 @@
   .toolbar { display: flex; gap: 6px; padding: 8px 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
   .toolbar .grp { display: flex; gap: 4px; padding-right: 6px; border-right: 2px solid var(--line); }
   .toolbar .grp:last-child { border-right: 0; }
-  .toolbar button { padding: 6px 9px; min-width: 38px; }
-  #wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 10px 10px; position: relative; }
+  .toolbar button { padding: 4px 6px 3px; min-width: 50px; flex-direction: column; gap: 0; font-size: 17px; line-height: 1.1; }
+  .toolbar button small { font-size: 11px; font-weight: 600; color: var(--dim); }
+  .toolbar button.on small { color: var(--gold); }
+  #wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 10px 6px; position: relative; }
   #cv { touch-action: none; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.5); cursor: crosshair; display: block; }
-  .status { display: flex; justify-content: space-between; gap: 10px; padding: 0 12px 8px; font-size: 12.5px; color: var(--dim); min-height: 22px; }
+  .status { display: flex; justify-content: center; gap: 10px; padding: 0 12px 4px; font-size: 12.5px; color: var(--dim); min-height: 20px; text-align: center; }
   .status b { color: var(--text); font-weight: 600; }
 
+  /* quick bar under the hole: the tile you're painting, recent tiles, brush size */
+  .quick { display: flex; align-items: center; gap: 8px; padding: 0 10px 10px; justify-content: center; flex-wrap: wrap; }
+  .cur { display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 10px; padding: 4px 10px 4px 4px; min-width: 0; }
+  .cur canvas { width: 34px; height: 34px; border-radius: 6px; box-shadow: 0 0 0 2px var(--gold); flex: none; }
+  .cur div { font-size: 11px; color: var(--dim); line-height: 1.15; }
+  .cur b { display: block; color: var(--text); font-size: 13.5px; white-space: nowrap; }
+  #recent { display: flex; gap: 4px; }
+  #recent button, .sizes button { padding: 2px; min-height: 0; width: 34px; height: 34px; border-bottom-width: 2px; background: #0f181d; }
+  #recent canvas { width: 100%; height: 100%; border-radius: 4px; display: block; }
+  .sizes { display: flex; gap: 3px; align-items: center; }
+  .sizes span { font-size: 11px; color: var(--dim); margin-right: 2px; }
+  .sizes button { font-size: 13px; background: var(--panel2); }
+
   /* palette */
-  .pal-grp { margin-bottom: 8px; }
-  .pal-grp .lbl { font-size: 11.5px; color: var(--dim); margin: 0 0 4px; }
-  .pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 4px; }
-  .pal button { padding: 2px; min-height: 0; aspect-ratio: 1; border-radius: 7px; border-bottom-width: 2px; background: #0f181d; }
-  .pal button canvas { width: 100%; height: 100%; border-radius: 4px; display: block; }
-  .pal button.on { box-shadow: 0 0 0 2px var(--gold); background: var(--gold); }
+  .pal-grp { margin-bottom: 10px; }
+  .pal-grp .lbl { font-size: 11.5px; color: var(--dim); margin: 0 0 4px; font-weight: 600; }
+  .pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 4px; }
+  .pal button {
+    justify-content: flex-start; padding: 3px 6px 3px 3px; min-height: 0; border-radius: 8px; border-bottom-width: 2px;
+    background: #0f181d; gap: 7px; white-space: normal; text-align: left; font-size: 12.5px; line-height: 1.1; font-weight: 600;
+  }
+  .pal button canvas { width: 30px; height: 30px; border-radius: 4px; display: block; flex: none; }
+  .pal button.on { box-shadow: 0 0 0 2px var(--gold); background: #33291a; }
+  .pal-grp.smart .pal button { background: #1d1730; }
   #tileInfo { background: var(--bg); border-radius: 9px; padding: 8px 10px; font-size: 12.5px; color: var(--dim); min-height: 52px; }
   #tileInfo b { color: var(--text); display: block; font-size: 14px; }
+
+  /* help */
+  dialog { background: var(--panel); color: var(--text); border: 2px solid var(--line); border-radius: 16px; padding: 0; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); }
+  dialog::backdrop { background: rgba(5, 10, 14, .7); }
+  .help { padding: 16px 18px 18px; overflow-y: auto; max-height: calc(100vh - 36px); }
+  .help h3 { margin: 0 0 8px; font-size: 20px; }
+  .help h4 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); }
+  .help ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  .help .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+  .help .item { display: flex; gap: 9px; align-items: flex-start; background: var(--bg); border-radius: 9px; padding: 6px; font-size: 12.5px; color: var(--dim); }
+  .help .item canvas { width: 32px; height: 32px; border-radius: 5px; flex: none; }
+  .help .item b { display: block; color: var(--text); font-size: 13.5px; }
+  .help .close { position: sticky; top: 0; float: right; }
 
   .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
   .field label { font-size: 12px; color: var(--dim); }
@@ -124,9 +156,13 @@
     body[data-tab="hole"] .sec-tiles { display: none; }
     header h1 { font-size: 17px; }
     .toolbar { padding: 6px; }
-    .toolbar .grp { padding-right: 4px; }
-    .toolbar .tl { display: none; }
-    .toolbar button { min-width: 40px; padding: 6px 8px; font-size: 16px; }
+    .toolbar { gap: 4px; }
+    .toolbar .grp { padding-right: 4px; gap: 3px; }
+    .toolbar button { min-width: 44px; padding: 3px 4px 2px; font-size: 15px; }
+    .toolbar button small { font-size: 10px; }
+    .quick { padding-bottom: 8px; gap: 6px; }
+    .pal { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+    #helpBtn span { display: none; }
   }
 </style>
 </head>
@@ -135,6 +171,7 @@
   <button id="toGame" title="Back to the game">&#9664; Game</button>
   <h1>Hole <span>Editor</span></h1>
   <div class="sp"></div>
+  <button id="helpBtn" title="How to use the editor, and what every tile does">?<span> Help</span></button>
   <button class="pink" id="testBtn" title="Play this hole now (T)">&#9654; Test</button>
 </header>
 
@@ -174,24 +211,30 @@
   <section class="stage">
     <div class="toolbar">
       <div class="grp" id="tools">
-        <button data-tool="paint" title="Paint (B)">&#9998;<span class="tl"> Paint</span></button>
-        <button data-tool="rect" title="Filled box (R)">&#9632;<span class="tl"> Box</span></button>
-        <button data-tool="frame" title="Outline box (O)">&#9633;<span class="tl"> Frame</span></button>
-        <button data-tool="line" title="Line (L)">&#9585;<span class="tl"> Line</span></button>
-        <button data-tool="fill" title="Flood fill (F)">&#9672;<span class="tl"> Fill</span></button>
-        <button data-tool="pick" title="Pick a tile from the map (I, or Alt+click)">&#9673;<span class="tl"> Pick</span></button>
+        <button data-tool="paint" title="Paint: click or drag to paint tiles (B)">&#9998;<small>Paint</small></button>
+        <button data-tool="erase" title="Erase: turns tiles back into grass (E)">&#9003;<small>Erase</small></button>
+        <button data-tool="rect" title="Box: drag to fill a rectangle (R)">&#9632;<small>Box</small></button>
+        <button data-tool="frame" title="Frame: drag to draw the outline of a rectangle, e.g. walls (O)">&#9633;<small>Frame</small></button>
+        <button data-tool="line" title="Line: drag a straight line (L)">&#9585;<small>Line</small></button>
+        <button data-tool="fill" title="Fill: fills a whole area of the same tile (F)">&#9672;<small>Fill</small></button>
+        <button data-tool="pick" title="Pick: tap a tile on the hole to paint with it (I, or Alt+click)">&#9673;<small>Pick</small></button>
       </div>
       <div class="grp">
-        <button id="mirrorBtn" title="Mirror painting left-right (M)">&#8644;<span class="tl"> Mirror</span></button>
-        <button id="gridBtn" title="Show grid (G)">#</button>
+        <button id="mirrorBtn" title="Mirror: everything you paint is copied onto the other half (M)">&#8644;<small>Mirror</small></button>
+        <button id="gridBtn" title="Show grid lines (G)">#<small>Grid</small></button>
       </div>
       <div class="grp">
-        <button id="undoBtn" title="Undo (Ctrl+Z)">&#8630;</button>
-        <button id="redoBtn" title="Redo (Ctrl+Y)">&#8631;</button>
+        <button id="undoBtn" title="Undo (Ctrl+Z)">&#8630;<small>Undo</small></button>
+        <button id="redoBtn" title="Redo (Ctrl+Y)">&#8631;<small>Redo</small></button>
       </div>
     </div>
+    <div class="status"><span id="hover"></span></div>
     <div id="wrap"><canvas id="cv"></canvas></div>
-    <div class="status"><span id="hover">Right-click (or two fingers) to erase</span><span id="curTile"></span></div>
+    <div class="quick">
+      <div class="cur" title="The tile you're painting with"><canvas id="curSw" width="68" height="68"></canvas><div>Painting with<b id="curName"></b></div></div>
+      <div id="recent" title="Tiles you used lately"></div>
+      <div class="sizes" title="Brush size for Paint and Erase"><span>Brush</span><button data-size="1">1</button><button data-size="2">2</button><button data-size="3">3</button></div>
+    </div>
   </section>
 
   <div class="tabs">
@@ -215,6 +258,9 @@
         <button id="flipH" title="Mirror the whole hole left-right">&#8644; Flip</button>
         <button id="flipV" title="Mirror the whole hole top-bottom">&#8645; Flip</button>
       </div>
+      <div class="row" style="margin-bottom:8px">
+        <button id="roundBtn" title="Puts a diagonal corner in every square corner of grass, so the ball runs round smoothly">&#9698; Round off all corners</button>
+      </div>
       <div class="field"><label for="tpl">Start again from</label>
         <div class="row"><select id="tpl" style="flex:1">
           <option value="box">Walled box</option><option value="island">Island (drop all round)</option>
@@ -227,6 +273,23 @@
   </aside>
 </div>
 <div id="toast"></div>
+<dialog id="help">
+  <div class="help">
+    <button class="close" id="helpClose">Got it</button>
+    <h3>How to make a hole</h3>
+    <ol>
+      <li>Pick a tile from the <b>Tiles</b> list (each one says what it does), then click or drag on the hole to paint it.</li>
+      <li>Every hole needs a <b>Tee</b> (where the ball starts) and at least one <b>Cup</b>.</li>
+      <li>Use <b>Box</b> and <b>Frame</b> to draw big areas and walls quickly, and <b>Brush 2 / 3</b> for a fatter brush.</li>
+      <li><b>Auto corner</b> and <b>Auto slope</b> do the fiddly bits for you: corners turn to fit the walls, and slopes point the way you drag.</li>
+      <li>Press <b>Test</b> to play it. In the game, the pause menu (&#9776;) takes you back here.</li>
+    </ol>
+    <h4>Tools</h4>
+    <div class="legend" id="toolLegend"></div>
+    <h4>Tiles</h4>
+    <div class="legend" id="tileLegend"></div>
+  </div>
+</dialog>
 
 <script>
 'use strict';
@@ -260,10 +323,13 @@ const COL = { sand: '#ecca7f', sandDot: '#c9a35a', water: '#2f7fd0', waterHi: '#
   rough: '#3f9636', pit: '#20150c', bridge: '#b98550', bump: '#e2574c', bumpHi: '#ffb3a8', spring: '#b04ad8', glue: '#a45ad6', brick: '#b5523b', log: '#8a5a2e' };
 
 // Every tile the game understands. g = palette group.
+const SMART = 'Smart tiles: they face the right way for you';
 const TILES = [
-  { g: 'Basics', t: '.', n: 'Grass', d: 'Plain green to roll on.' },
+  { g: SMART, t: '*c', n: 'Auto corner', d: 'Paint it where two walls meet and it turns to fit, rounding the corner off so the ball runs round it.' },
+  { g: SMART, t: '*s', n: 'Auto slope', d: 'Drag to lay a slope or conveyor belt: the arrows point the way you drag, and turns get a diagonal arrow so the ball is carried round. Tap a slope to turn it.' },
+  { g: 'Basics', t: '.', n: 'Grass', d: 'Plain green to roll on. The Erase tool paints this.' },
   { g: 'Basics', t: '#', n: 'Wall', d: 'Solid wall. The ball bounces off it.' },
-  { g: 'Basics', t: ' ', n: 'Nothing (drop)', d: 'Empty space. Roll off the edge and the ball goes back to where it was hit from, one shot added. Right-click paints this.' },
+  { g: 'Basics', t: ' ', n: 'Nothing (drop)', d: 'Empty space round the hole. Roll off the edge and the ball goes back to where it was hit from, one shot added.' },
   { g: 'Basics', t: 'S', n: 'Tee', d: 'Where the ball starts. One per hole: painting a new tee moves it.' },
   { g: 'Basics', t: 'H', n: 'Cup', d: 'The hole. You can have several: sinking into any of them finishes.' },
   { g: 'Corners', t: 'A', n: 'Corner (top left)', d: 'Diagonal wall, solid in the top-left half. Rounds off corners and makes angled banks.' },
@@ -348,7 +414,7 @@ function template(kind) {
 }
 
 // ---------------- state ----------------
-let ui = { tile: '#', tool: 'paint', grid: true, mirror: false, tab: 'tiles', cur: null };
+let ui = { tile: '#', tool: 'paint', grid: true, mirror: false, tab: 'tiles', cur: null, size: 1, recent: ['.', ' ', 'S', 'H'], slopeDir: '^', seenHelp: false };
 try { Object.assign(ui, JSON.parse(safeGet(UI_KEY) || '{}')); } catch (e) {}
 const saveUi = () => safeSet(UI_KEY, JSON.stringify(ui));
 if (!TILE[ui.tile]) ui.tile = '#';
@@ -390,8 +456,24 @@ function wallBlock(g, x, y, s, th) {
 }
 
 // Draw tile t at (x, y), size s, for map cell (c, r)
+function sparkle(g, x, y, s) {   // little gold star marking a smart tile
+  const cx = x + s * .78, cy = y + s * .78, a = s * .2, b = s * .07;
+  g.fillStyle = '#ffd25e'; g.strokeStyle = '#5a3d00'; g.lineWidth = Math.max(1, s * .03);
+  g.beginPath(); g.moveTo(cx, cy - a); g.lineTo(cx + b, cy - b); g.lineTo(cx + a, cy); g.lineTo(cx + b, cy + b); g.lineTo(cx, cy + a); g.lineTo(cx - b, cy + b); g.lineTo(cx - a, cy); g.lineTo(cx - b, cy - b); g.closePath(); g.fill(); g.stroke();
+}
 function drawTile(g, t, x, y, s, th, c = 0, r = 0) {
   const cx = x + s / 2, cy = y + s / 2;
+  if (t === '*c') {
+    grass(g, x, y, s, th, 0, 0); tri(g, x, y, s, 'A'); g.fillStyle = th.wall; g.fill(); g.strokeStyle = th.wallSh; g.lineWidth = Math.max(1, s * .06); g.stroke();
+    sparkle(g, x, y, s); return;
+  }
+  if (t === '*s') {
+    g.fillStyle = COL.slope; g.fillRect(x, y, s, s);
+    g.strokeStyle = COL.slopeMark; g.fillStyle = COL.slopeMark; g.lineWidth = Math.max(1, s * .1); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x + s * .15, y + s * .72); g.lineTo(x + s * .5, y + s * .72); g.lineTo(x + s * .5, y + s * .32); g.stroke();
+    g.beginPath(); g.moveTo(x + s * .5, y + s * .12); g.lineTo(x + s * .32, y + s * .34); g.lineTo(x + s * .68, y + s * .34); g.closePath(); g.fill();
+    sparkle(g, x, y, s); return;
+  }
   if (t === ' ') {
     g.fillStyle = th.void; g.fillRect(x, y, s, s);
     if (th.sea) { g.strokeStyle = th.voidDot; g.globalAlpha = .35; g.lineWidth = Math.max(1, s * .07); g.beginPath(); g.moveTo(x + s * .2, cy); g.quadraticCurveTo(x + s * .35, cy - s * .12, x + s * .5, cy); g.quadraticCurveTo(x + s * .65, cy + s * .12, x + s * .8, cy); g.stroke(); g.globalAlpha = 1; }
@@ -482,10 +564,19 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(COLS / 2 * S, 0); ctx.lineTo(COLS / 2 * S, ROWS * S); ctx.stroke(); ctx.setLineDash([]);
   }
   if (hover && !drag) {
-    const cells = [[hover.c, hover.r]]; if (ui.mirror) cells.push([COLS - 1 - hover.c, hover.r]);
-    for (const [c, r] of cells) {
-      ctx.strokeStyle = '#ffd25e'; ctx.lineWidth = 2; ctx.strokeRect(c * S + 1, r * S + 1, S - 2, S - 2);
+    // Ghost of what a click would paint here (brush size, mirror and smart tiles included)
+    const cells = [];
+    if (ui.tool !== 'pick') {
+      const g = toGrid(cur.map), t = ui.tool === 'erase' ? '.' : ui.tile;
+      const n = ui.tool === 'paint' || ui.tool === 'erase' ? undefined : 1;
+      brush(g, hover.c, hover.r, t, undefined, n, true);
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (g[r][c] !== cur.map[r][c]) {
+        cells.push([c, r]); ctx.globalAlpha = .7; drawTile(ctx, g[r][c], c * S, r * S, S, th, c, r); ctx.globalAlpha = 1;
+      }
     }
+    if (!cells.length) cells.push([hover.c, hover.r]);
+    ctx.strokeStyle = '#ffd25e'; ctx.lineWidth = 2;
+    for (const [c, r] of cells) ctx.strokeRect(c * S + 1, r * S + 1, S - 2, S - 2);
   }
 }
 
@@ -500,10 +591,36 @@ function thumb(h, scale = 3) {
 const setCell = (m, c, r, t) => { if (r >= 0 && r < ROWS && c >= 0 && c < COLS) m[r][c] = t; };
 const toGrid = map => map.map(r => [...r]);
 const fromGrid = g => g.map(r => r.join(''));
-function stamp(g, c, r, t) {
-  if (t === 'S') for (const row of g) for (let k = 0; k < COLS; k++) if (row[k] === 'S') row[k] = '.';   // only one tee
-  setCell(g, c, r, t);
-  if (ui.mirror) { const mc = COLS - 1 - c; if (mc !== c && t !== 'S') setCell(g, mc, r, FLIP_H[t] || t); }
+// ---- smart tiles ----
+const blockedAt = (g, c, r) => { if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true; const t = g[r][c]; return t === '#' || t === ' ' || t === 'k'; };
+// Which corner tile fits at (c, r): the solid half goes towards the two walls that meet there
+function cornerFor(g, c, r, strict) {
+  const u = blockedAt(g, c, r - 1), d = blockedAt(g, c, r + 1), l = blockedAt(g, c - 1, r), rt = blockedAt(g, c + 1, r);
+  if (u && l && !d && !rt) return 'A'; if (u && rt && !d && !l) return 'B';
+  if (d && l && !u && !rt) return 'C'; if (d && rt && !u && !l) return 'D';
+  if (strict) return null;
+  if (u && l) return 'A'; if (u && rt) return 'B'; if (d && l) return 'C'; if (d && rt) return 'D';
+  return null;
+}
+const DIRS8 = [[1, 0, '>'], [1, 1, '3'], [0, 1, 'v'], [-1, 1, '1'], [-1, 0, '<'], [-1, -1, '7'], [0, -1, '^'], [1, -1, '9']];
+function dirTile(dc, dr) { if (!dc && !dr) return null; return DIRS8[(Math.round(Math.atan2(dr, dc) / (Math.PI / 4)) + 8) % 8][2]; }
+const TURN_CW = { '^': '9', '9': '>', '>': '3', '3': 'v', 'v': '1', '1': '<', '<': '7', '7': '^' };
+let missed = false;   // an auto corner found no walls to fit (told after the stroke)
+
+function stamp(g, c, r, t, dir) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+  const v = t === '*c' ? cornerFor(g, c, r) : t === '*s' ? dir || ui.slopeDir : t;
+  if (!v) { missed = true; return; }
+  if (v === 'S') for (const row of g) for (let k = 0; k < COLS; k++) if (row[k] === 'S') row[k] = '.';   // only one tee
+  g[r][c] = v;
+  if (ui.mirror) { const mc = COLS - 1 - c; if (mc !== c && v !== 'S') g[r][mc] = FLIP_H[v] || v; }
+}
+// A square of size n (the brush) centred on (c, r). Smart tiles always paint one tile.
+function brush(g, c, r, t, dir, n, quiet) {
+  n = t[0] === '*' ? 1 : n || ui.size;
+  const o = Math.floor((n - 1) / 2), was = missed;
+  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) stamp(g, c - o + dx, r - o + dy, t, dir);
+  if (quiet) missed = was;
 }
 function lineCells(c0, r0, c1, r1) {
   const out = [], n = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0));
@@ -546,18 +663,30 @@ cv.addEventListener('pointerdown', e => {
   if (!cur) return;
   touches.add(e.pointerId);
   if (e.pointerType === 'touch' && touches.size === 2 && drag) {   // second finger: switch the stroke to erasing
-    drag.tile = ' '; drag.g = toGrid(drag.base); applyDrag(drag.last); return;
+    drag.tool = 'paint'; drag.tile = '.'; drag.g = toGrid(drag.base); drag.last = drag.start; applyDrag(drag.start); return;
   }
   if (touches.size > 1) return;
   const at = cellAt(e); if (!at) return;
   cv.setPointerCapture(e.pointerId);
   let tool = ui.tool, tile = ui.tile;
-  if (e.button === 2) tile = ' ';
+  if (tool === 'erase' || e.button === 2) { tool = tool === 'pick' || tool === 'fill' ? 'paint' : tool === 'erase' ? 'paint' : tool; tile = '.'; }
   if (e.altKey || tool === 'pick') { pickTile(cur.map[at.r][at.c]); return; }
-  if (tool === 'fill') { const g = toGrid(cur.map); flood(g, at.c, at.r, tile); if (tile === 'S') { const g2 = toGrid(cur.map); stamp(g2, at.c, at.r, 'S'); commit(fromGrid(g2)); } else commit(fromGrid(g)); return; }
-  drag = { start: at, last: at, tool, tile, base: cur.map, g: toGrid(cur.map) };
+  missed = false;
+  if (tool === 'fill') {
+    const g = toGrid(cur.map), t = tile === '*s' ? ui.slopeDir : tile;
+    if (t === 'S' || t === '*c') brush(g, at.c, at.r, t, undefined, 1); else flood(g, at.c, at.r, t);
+    commit(fromGrid(g)); hint(); return;
+  }
+  drag = { start: at, last: at, tool, tile, base: cur.map, g: toGrid(cur.map), dir: null };
+  if (tool === 'paint' && tile === '*s') {   // tapping a slope turns it; otherwise start with the last direction used
+    const was = cur.map[at.r][at.c];
+    stamp(drag.g, at.c, at.r, '*s', ARROW[was] ? TURN_CW[was] : ui.slopeDir);
+    if (ARROW[was]) ui.slopeDir = TURN_CW[was];
+    preview = fromGrid(drag.g); setHover(at); return;
+  }
   applyDrag(at);
 });
+function hint() { if (missed) toast('Auto corner goes where two walls meet in a corner'); missed = false; }
 cv.addEventListener('pointermove', e => {
   const at = cellAt(e);
   if (!drag) { setHover(at); return; }
@@ -569,6 +698,7 @@ function endDrag(e) {
   if (!drag || touches.size) return;
   const d = drag; drag = null; preview = null;
   if (!commit(fromGrid(d.g))) draw();
+  saveUi(); hint();
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
@@ -576,21 +706,39 @@ cv.addEventListener('pointerleave', () => { if (!drag) setHover(null); });
 
 function applyDrag(at) {
   const d = drag;
-  if (d.tool === 'paint') {
-    for (const [c, r] of lineCells(d.last.c, d.last.r, at.c, at.r)) stamp(d.g, c, r, d.tile);
+  if (d.tool === 'paint' && d.tile === '*s') {
+    // Auto slope: arrows follow the drag; where the belt turns, the corner gets the diagonal between the two ways
+    const nd = dirTile(at.c - d.last.c, at.r - d.last.r);
+    if (nd) {
+      let lt = nd;
+      if (d.dir && d.dir !== nd) {
+        const a = ARROW[d.dir], b = ARROW[nd];
+        if (a[0] * b[0] + a[1] * b[1] === 0 && !(a[0] && a[1]) && !(b[0] && b[1])) lt = dirTile(a[0] + b[0], a[1] + b[1]);
+      }
+      stamp(d.g, d.last.c, d.last.r, '*s', lt);
+      for (const [c, r] of lineCells(d.last.c, d.last.r, at.c, at.r).slice(1)) stamp(d.g, c, r, '*s', nd);
+      d.dir = nd; ui.slopeDir = nd;
+    }
+  } else if (d.tool === 'paint') {
+    for (const [c, r] of lineCells(d.last.c, d.last.r, at.c, at.r)) brush(d.g, c, r, d.tile);
   } else {
     d.g = toGrid(d.base);
-    for (const [c, r] of shapeCells(d.tool, d.start, at)) stamp(d.g, c, r, d.tile);
+    const dir = d.tile === '*s' && d.tool === 'line' ? dirTile(at.c - d.start.c, at.r - d.start.r) : undefined;
+    for (const [c, r] of shapeCells(d.tool, d.start, at)) stamp(d.g, c, r, d.tile, dir);
   }
   d.last = at; preview = fromGrid(d.g); setHover(at);
 }
+const TOOL_TIP = {
+  paint: 'Click or drag to paint', erase: 'Click or drag to turn tiles back into grass', rect: 'Drag to fill a box',
+  frame: 'Drag to draw the outline of a box', line: 'Drag a straight line', fill: 'Click to fill an area of the same tile', pick: 'Click a tile on the hole to paint with it',
+};
 function setHover(at) {
   hover = at;
   const el = document.getElementById('hover');
   if (at && cur) {
     const t = TILE[cur.map[at.r][at.c]];
     el.innerHTML = 'Column <b>' + (at.c + 1) + '</b>, row <b>' + (at.r + 1) + '</b>: ' + t.n;
-  } else el.textContent = matchMedia('(pointer: coarse)').matches ? 'Two fingers erase' : 'Right-click erases, Alt+click picks a tile';
+  } else el.textContent = TOOL_TIP[ui.tool] + (ui.tool === 'erase' ? '.' : matchMedia('(pointer: coarse)').matches ? '. Two fingers erase.' : '. Right-click erases.');
   draw();
 }
 
@@ -600,38 +748,56 @@ function buildPalette() {
   const th = THEMES[cur ? cur.theme : 0];
   const groups = [...new Set(TILES.map(t => t.g))];
   for (const gname of groups) {
-    const wrap = document.createElement('div'); wrap.className = 'pal-grp';
+    const wrap = document.createElement('div'); wrap.className = 'pal-grp' + (gname === SMART ? ' smart' : '');
     wrap.innerHTML = '<div class="lbl">' + gname + '</div>';
     const grid = document.createElement('div'); grid.className = 'pal';
     for (const t of TILES.filter(x => x.g === gname)) {
-      const b = document.createElement('button'); b.title = t.n; b.dataset.t = t.t;
-      const c = document.createElement('canvas'); c.width = 48; c.height = 48;
-      drawTile(c.getContext('2d'), t.t, 0, 0, 48, th, t.t === '.' ? 0 : 1, 0);
-      b.appendChild(c); b.onclick = () => pickTile(t.t);
+      const b = document.createElement('button'); b.title = t.d; b.dataset.t = t.t;
+      b.appendChild(tileIcon(t.t, th));
+      const nm = document.createElement('span'); nm.textContent = t.n; b.appendChild(nm);
+      b.onclick = () => pickTile(t.t);
+      b.onmouseenter = () => showInfo(t.t); b.onmouseleave = () => showInfo(ui.tile);
       grid.appendChild(b);
     }
     wrap.appendChild(grid); box.appendChild(wrap);
   }
   markPalette();
 }
+function tileIcon(t, th, px = 48) {
+  const c = document.createElement('canvas'); c.width = c.height = px;
+  drawTile(c.getContext('2d'), t, 0, 0, px, th || THEMES[cur ? cur.theme : 0], t === '.' ? 0 : 1, 0);
+  return c;
+}
+function showInfo(k) { const t = TILE[k]; $('tileInfo').innerHTML = '<b>' + t.n + '</b>' + t.d; }
 function markPalette() {
   document.querySelectorAll('.pal button').forEach(b => b.classList.toggle('on', b.dataset.t === ui.tile));
-  const t = TILE[ui.tile];
-  document.getElementById('tileInfo').innerHTML = '<b>' + t.n + '</b>' + t.d;
-  document.getElementById('curTile').innerHTML = 'Painting: <b>' + t.n + '</b>';
+  showInfo(ui.tile);
+  const th = THEMES[cur ? cur.theme : 0], sw = $('curSw').getContext('2d'), erasing = ui.tool === 'erase';
+  sw.clearRect(0, 0, 68, 68); drawTile(sw, erasing ? '.' : ui.tile, 0, 0, 68, th, 1, 0);
+  $('curName').textContent = erasing ? 'Grass' : TILE[ui.tile].n;
+  $('curName').previousSibling.textContent = erasing ? 'Erasing to' : 'Painting with';
+  const rec = $('recent'); rec.innerHTML = '';
+  for (const k of ui.recent.filter(k => k !== ui.tile && TILE[k]).slice(0, 5)) {
+    const b = document.createElement('button'); b.title = TILE[k].n; b.appendChild(tileIcon(k, th)); b.onclick = () => pickTile(k);
+    rec.appendChild(b);
+  }
 }
 function pickTile(t) {
-  ui.tile = t; if (ui.tool === 'pick') ui.tool = 'paint';
-  saveUi(); markPalette(); markTools();
+  if (ui.tile !== t) ui.recent = [ui.tile, ...ui.recent.filter(x => x !== ui.tile && x !== t)].slice(0, 8);
+  ui.tile = t; if (ui.tool === 'pick' || ui.tool === 'erase') ui.tool = 'paint';
+  saveUi(); markPalette(); markTools(); setHover(hover);
 }
 function markTools() {
   document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === ui.tool));
+  document.querySelectorAll('.sizes button').forEach(b => b.classList.toggle('on', +b.dataset.size === ui.size));
   document.getElementById('mirrorBtn').classList.toggle('on', ui.mirror);
   document.getElementById('gridBtn').classList.toggle('on', ui.grid);
   document.getElementById('undoBtn').disabled = !undoS.length;
   document.getElementById('redoBtn').disabled = !redoS.length;
 }
-document.querySelectorAll('#tools button').forEach(b => b.onclick = () => { ui.tool = b.dataset.tool; saveUi(); markTools(); });
+function setTool(t) { ui.tool = t; saveUi(); markTools(); markPalette(); setHover(hover); }
+document.querySelectorAll('#tools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.querySelectorAll('.sizes button').forEach(b => b.onclick = () => { ui.size = +b.dataset.size; if (ui.tool !== 'erase') ui.tool = 'paint'; saveUi(); markTools(); setHover(hover); });
 document.getElementById('mirrorBtn').onclick = () => { ui.mirror = !ui.mirror; saveUi(); markTools(); draw(); };
 document.getElementById('gridBtn').onclick = () => { ui.grid = !ui.grid; saveUi(); markTools(); draw(); };
 document.getElementById('undoBtn').onclick = undo;
@@ -717,7 +883,17 @@ $('par').onchange = () => { cur.par = +$('par').value; save(); renderAfterEdit()
 $('theme').onchange = () => { cur.theme = +$('theme').value; save(); buildPalette(); renderAfterEdit(); };
 $('flipH').onclick = () => commit(cur.map.map(r => [...r].reverse().map(t => FLIP_H[t] || t).join('')));
 $('flipV').onclick = () => commit(cur.map.slice().reverse().map(r => [...r].map(t => FLIP_V[t] || t).join('')));
-$('tplBtn').onclick = () => { if (commit(template($('tpl').value))) toast('Reset (Undo brings it back)'); };
+$('roundBtn').onclick = () => {
+  const g = toGrid(cur.map); let n = 0;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    if (cur.map[r][c] !== '.') continue;
+    const k = cornerFor(cur.map, c, r, true);
+    if (k) { g[r][c] = k; n++; }
+  }
+  if (commit(fromGrid(g))) toast('Rounded off ' + n + (n === 1 ? ' corner' : ' corners') + ' (Undo takes them out)');
+  else toast('No square corners of grass to round off');
+};
+$('tplBtn').onclick =() => { if (commit(template($('tpl').value))) toast('Reset (Undo brings it back)'); };
 
 $('newBtn').onclick = () => {
   const n = holes.length + 1;
@@ -809,8 +985,10 @@ addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const tool = { b: 'paint', r: 'rect', o: 'frame', l: 'line', f: 'fill', i: 'pick' }[k];
-  if (tool) { ui.tool = tool; saveUi(); markTools(); }
+  const tool = { b: 'paint', e: 'erase', r: 'rect', o: 'frame', l: 'line', f: 'fill', i: 'pick' }[k];
+  if (tool) setTool(tool);
+  else if (k === '?') openHelp();
+  else if (k === '1' || k === '2' || k === '3') document.querySelector('.sizes button[data-size="' + k + '"]').click();
   else if (k === 'm') $('mirrorBtn').click();
   else if (k === 'g') $('gridBtn').click();
   else if (k === 't') test();
@@ -830,11 +1008,39 @@ addEventListener('resize', fit);
 if ('ResizeObserver' in window) new ResizeObserver(fit).observe($('wrap'));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+// ---------------- help ----------------
+const TOOL_HELP = [
+  ['&#9998;', 'Paint', 'Click or drag to paint the tile you picked. Brush 2 and 3 paint a fatter square.'],
+  ['&#9003;', 'Erase', 'Turns tiles back into grass. Right-click (or a second finger) also erases.'],
+  ['&#9632;', 'Box', 'Drag from one corner to the other to fill a rectangle, e.g. a sand trap or a pond.'],
+  ['&#9633;', 'Frame', 'Drag to draw just the outline of a rectangle: the quickest way to build walls.'],
+  ['&#9585;', 'Line', 'Drag a straight line. With Auto slope it makes a belt pointing the way you dragged.'],
+  ['&#9672;', 'Fill', 'Click to change a whole area of the same tile at once.'],
+  ['&#9673;', 'Pick', 'Click a tile on the hole to paint with it (Alt+click does this too).'],
+  ['&#8644;', 'Mirror', 'Everything you paint is copied onto the other half, so the hole stays even.'],
+];
+function openHelp() {
+  const th = THEMES[cur ? cur.theme : 0];
+  $('toolLegend').innerHTML = TOOL_HELP.map(([i, n, d]) => '<div class="item"><span style="font-size:22px;width:32px;text-align:center;flex:none">' + i + '</span><div><b>' + n + '</b>' + d + '</div></div>').join('');
+  const tl = $('tileLegend'); tl.innerHTML = '';
+  for (const t of TILES) {
+    const it = document.createElement('div'); it.className = 'item';
+    it.appendChild(tileIcon(t.t, th, 64));
+    const tx = document.createElement('div'); tx.innerHTML = '<b></b>'; tx.firstChild.textContent = t.n; tx.append(t.d);
+    it.appendChild(tx); tl.appendChild(it);
+  }
+  $('help').showModal();
+}
+$('helpBtn').onclick = openHelp;
+$('helpClose').onclick = () => $('help').close();
+$('help').addEventListener('close', () => { ui.seenHelp = true; saveUi(); });
+
 // ---------------- start ----------------
 if (!holes.length) { holes.push({ id: newId(), name: 'HOLE 1', par: 0, theme: 0, map: template('box') }); save(true); }
 setTab(ui.tab || 'tiles');
 if (!readHash()) select(ui.cur);
 setHover(null);
+if (!ui.seenHelp) openHelp();
 if (document.fonts) document.fonts.ready.then(() => { buildPalette(); draw(); });
 </script>
 </body>
