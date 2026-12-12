@@ -57,7 +57,7 @@ If you change the courses, also bump `BEST_KEY` in `index.html` so old best scor
 
 **PLAY ROUND** asks which course to play, and **HOLE SELECT** has a tab for each one:
 
-- **Classic** (par 59): the original 18 hole names and ideas, rebuilt in the newer style: shaped holes, corner arrows, logs, bricks and several cups, with one windmill kept (`CLASSIC_NEW`, loaded into `LEVELS`). Reworked holes save their bests under new keys (`key` on a course, `bestKey` on a hole), so old records for the same names start fresh.
+- **Classic** (par 65): the original 18 hole names and ideas, rebuilt in the newer style: shaped holes, corner arrows, logs, bricks, one cup per hole, a river ride and a four-sail windmill (`CLASSIC_NEW`, loaded into `LEVELS`). Reworked holes save their bests under new keys (`key` on a course, `bestKey` on a hole), so old records for the same names start fresh.
 - **Lagoon** (par 66): islands in a sea you can fall into, bridges, currents, whirlpools, teleporters and springs, rebuilt in the newer style (`LAGOON_NEW`, loaded into `LAGOON`).
 - **Labyrinth** (par 72): mazes, gates, trapdoors and tunnels, rebuilt in the newer style with conveyors, spring corners, teleporters, glue and bricks (`LABYRINTH_NEW`, loaded into `LABYRINTH`).
 - **Funhouse** (par 65): slope fields, bowls and hills, log alleys, springy bricks, and holes with several cups (`FUNHOUSE`).
@@ -119,12 +119,13 @@ If you change the generator or the physics, regenerate `DAILY_TABLE` (instructio
 - **Coins:** 10 per hole, +15 for a birdie or better, +40 for a hole in one. Finishing PLAY ROUND gives +50 (+10 per shot under par), the Daily Round +50. Practice and daily replays earn nothing.
 - **Skill cards:** 4 cards at the end of PLAY ROUND or the Daily Round, 1 for the Daily Hole. Skills (Power, Aim, Control, Putting) go from level 1 to 10; each level costs cards plus coins (`CARD_NEED`, `LVL_COST`).
 - **Ball shop:** 12 balls, each with a perk (`BALLS`). Galaxy, Disco and Golden are unlocked by birdies, aces and a 30-day streak.
-- **Boosters:** one-use items from the shop's BOOSTERS page (`BOOSTERS`). Brake (tap while rolling: stops the ball), Float (tap before a shot: rolls over water) and Shield (tap before a shot: safe from pits and whirlpools). Pick 2 to take; their buttons sit in the bottom-left corner during play. New players get one of each free.
+- **Boosters (switched off for now, `BOOSTERS_ON` in `index.html`):** one-use items from the shop's BOOSTERS page (`BOOSTERS`). Brake (tap while rolling: stops the ball), Float (tap before a shot: rolls over water) and Shield (tap before a shot: safe from pits and whirlpools). Pick 2 to take; their buttons sit in the bottom-left corner during play. New players get one of each free.
 - **Fair play:** skills, ball perks and boosters only work in PLAY ROUND and HOLE SELECT. The daily modes always use the plain physics and the Classic ball, so the daily pars stay correct.
 - Saved on the device under `pixelpar.player.v1`.
 
 ## Controls
 
 - Press anywhere, pull back, release to putt (further pull = more power).
+- There is no shot limit: a hole ends when the ball is in the cup. (Only the par robot gives up, after `BOT_MAX_STROKES`.)
 - ☰ button (or Esc / P): pause menu.
 - R: restart the hole (practice mode only). M: mute.

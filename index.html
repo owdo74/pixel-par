@@ -41,7 +41,8 @@ const SPR = 4.5;      // spring post radius
 const MAXV = 5;       // max shot speed (px / frame)
 const AIM_MAX = 40;   // drag distance for full power
 const SLOPE = 0.045;  // slope acceleration
-const MAX_STROKES = 10;
+const BOT_MAX_STROKES = 10;   // only the par robot gives up after this many: players have no shot limit (changing it would change the daily pars)
+const BOOSTERS_ON = false;     // brake / float / shield are switched off until the idea is developed further (Dec 2026)
 
 const cv = document.getElementById('c');
 let ctx = cv.getContext('2d');   // let: the course cache briefly swaps it
@@ -737,7 +738,7 @@ CHRISTMAS.forEach((L, i) => {
 // end of Christmas
 
 // Classic (reworked): the original 18 hole names and ideas, rebuilt with the newer pieces (shaped holes, corner arrows,
-// logs, bricks guarding cups, glue, teleporters). Only the Windmill and the Grand Finale keep a turning windmill.
+// logs, bricks guarding cups, glue, teleporters). Only the Windmill keeps a turning windmill.
 // corner(k, c, r): cut a 3 x 3 corner of a lane with a diagonal wall so the ball is turned round it.
 // (c, r) is the outermost tile of the corner; k is which corner: A top-left, B top-right, C bottom-left, D bottom-right.
 const corner = (k, c, r) => {
@@ -764,6 +765,10 @@ const smooth = (map, spring) => {
   }
   return g.map(r => r.join(''));
 };
+// dish(cx, cy, rad): a big round bowl, every slope in it pointing at the middle (bowl() is the small 3 x 3 one)
+const dish = (cx, cy, rad) => { const ops = [], DIR = { 0: '>', 1: '3', 2: 'v', 3: '1', 4: '<', '-4': '<', '-3': '7', '-2': '^', '-1': '9' };
+  for (let r = cy - rad; r <= cy + rad; r++) for (let c = cx - rad; c <= cx + rad; c++) { const d = Math.hypot(c - cx, r - cy);
+    if (d >= 0.5 && d <= rad + 0.3) ops.push([DIR[Math.round(Math.atan2(cy - r, cx - c) / (Math.PI / 4))], c, r]); } return ops; };
 const CLASSIC_NEW = [
   { name: 'THE OPENER', map: put(carve((c, r) => Math.abs(c + 0.5 - (10 + 4 * Math.sin((r - 1) * Math.PI / 12))) <= 4), [
     ['s', 16, 6, 17, 8], ['s', 2, 18, 3, 20], ['O', 9, 8], ['O', 10, 18],
@@ -773,35 +778,39 @@ const CLASSIC_NEW = [
     ['O', 16, 3], ['O', 16, 6], ['O', 5, 21],
     ['H', 17, 4], ['S', 4, 24] ]) },
   { name: 'BUNKERS', map: build('.', [
-    ['s', 6, 4, 13, 11], ['.', 8, 6, 11, 9], ['s', 2, 14, 4, 16], ['s', 14, 15, 16, 17], ['s', 8, 18, 11, 19], ['s', 14, 2, 18, 2], ['s', 14, 4, 18, 4],
-    ['O', 3, 8], ['O', 16, 9], ['O', 9, 14],
-    ['H', 9, 7], ['H', 16, 3], ['S', 9, 23] ]) },
+    ['#', 1, 16, 11, 16], ['#', 8, 10, 18, 10],
+    ['s', 15, 14, 18, 18], ['s', 1, 18, 4, 20], ['s', 1, 8, 3, 12], ['s', 11, 2, 17, 7], ['.', 11, 4, 15, 5],
+    ['O', 6, 13], ['O', 13, 13], ['O', 7, 6],
+    ['H', 14, 4], ['S', 9, 23] ]) },
   { name: 'ISLAND GREEN', map: build('w', [
-    ['.', 5, 20, 14, 25], ...pad(9.5, 7, 3.6), ...bridge(9, 11, 9, 19), ...pad(16, 13, 1.6), ...bridge(16, 15, 16, 19),
-    ['s', 7, 5, 8, 5], ['O', 11, 9],
-    ['H', 9, 6], ['H', 16, 13], ['S', 9, 23] ]), theme: 7 },
+    ['.', 3, 20, 16, 25], ...pad(13, 9, 3.9), ...pad(5, 7, 3.9), ['b', 11, 13, 15, 19], ['b', 8, 7, 9, 10],
+    ['s', 2, 8, 3, 9], ['O', 6, 6],
+    ['H', 4, 5], ['S', 5, 23] ]), theme: 7 },
   { name: 'LILY PADS', map: build('w', [
-    ['.', 1, 22, 18, 25], ...pad(4, 17, 2.4), ...pad(14, 17, 2.4), ...pad(14, 9, 2.4), ...pad(5, 9, 2.4), ...pad(8, 3, 2.4),
-    ['b', 3, 19, 5, 21], ['b', 6, 16, 12, 18], ['b', 13, 11, 15, 15], ['b', 7, 8, 12, 10], ['b', 4, 5, 6, 7],
+    ['.', 1, 22, 18, 25], ...pad(4, 17, 3.4), ...pad(14, 17, 3.4), ...pad(14, 9, 3.4), ...pad(5, 9, 3.4), ...pad(8, 3, 3.4),
+    ['b', 2, 20, 6, 21], ['b', 7, 15, 11, 19], ['b', 12, 12, 16, 14], ['b', 8, 7, 11, 11], ['b', 4, 5, 8, 6],
     ['T', 17, 24], ['T', 14, 9],
-    ['H', 8, 2], ['H', 4, 9], ['S', 3, 23] ]), theme: 8 },
+    ['H', 8, 2], ['S', 3, 23] ]), theme: 8 },
   { name: 'WINDMILL', map: build('.', [
-    ['#', 6, 3, 13, 3], ['#', 6, 3, 6, 9], ['#', 13, 3, 13, 9], ['#', 6, 9, 8, 9], ['#', 11, 9, 13, 9],
-    ['k', 6, 6], ['s', 2, 12, 4, 13], ['s', 15, 12, 17, 13], ['O', 4, 18], ['O', 15, 18],
-    ['H', 9, 5], ['H', 2, 2], ['k', 1, 4, 3, 4], ['k', 4, 1, 4, 3], ['S', 9, 23] ]),
-    movers: [ { t: 'spin', x: 10, y: 10.5, len: 15, speed: 0.032 } ] },
+    ['#', 1, 19, 8, 19], ['#', 1, 12, 18, 12], ['#', 4, 10, 15, 11], ['.', 7, 10, 12, 12], ['#', 6, 5, 13, 5],
+    ['s', 1, 14, 3, 16], ['s', 15, 20, 18, 22], ['s', 1, 6, 2, 9], ['s', 12, 1, 14, 2],
+    ['O', 14, 16], ['O', 4, 7], ['O', 16, 8],
+    ['H', 9, 2], ['S', 4, 23] ]),
+    // Four sails are two bars at right angles; the first one also draws the mill (tiles: the building, then its doorway)
+    movers: [ { t: 'spin', x: 10, y: 14, len: 11, speed: 0.014, mill: { c0: 4, r0: 10, c1: 15, r1: 12, d0: 7, d1: 12 } },
+      { t: 'spin', x: 10, y: 14, len: 11, speed: 0.014, a: Math.PI / 2, hide: true } ] },
   { name: 'PINBALL', map: build('.', [
     ['#', 16, 6, 16, 25], ['^', 17, 6, 18, 25], ['7', 16, 1, 18, 5], ['B', 18, 1],
     ...slat('C', 1, 19, 4), ['#', 1, 20, 1, 25], ['#', 2, 21, 2, 25], ['#', 3, 22, 3, 25], ['#', 4, 23, 4, 25],
     ['D', 15, 19], ['D', 14, 20], ['D', 13, 21], ['D', 12, 22], ['#', 15, 20, 15, 25], ['#', 14, 21, 14, 25], ['#', 13, 22, 13, 25], ['#', 12, 23, 12, 25],
-    ['x', 5, 24, 11, 25],
+    ['x', 5, 23, 6, 25], ['x', 10, 23, 11, 25], ['o', 8, 20], ['P', 5, 19], ['P', 11, 19],
     ['o', 5, 8], ['o', 10, 7], ['o', 8, 11], ['o', 12, 12], ['o', 4, 14], ['o', 9, 16],
-    ['#', 4, 1, 4, 4], ['#', 12, 1, 12, 4],
-    ['H', 2, 2], ['H', 8, 2], ['H', 14, 2], ['S', 17, 23] ]) },
-  { name: 'HORSESHOE', map: put(carve((c, r) => r >= 2 && ((c >= 2 && c <= 6) || (c >= 13 && c <= 17) || r <= 6)), [
+    ['#', 12, 1, 12, 4], ['k', 13, 1, 15, 1],
+    ['H', 8, 24], ['S', 17, 23] ]) },
+  { name: 'HORSESHOE', map: put(carve((c, r) => r >= 2 && ((c >= 2 && c <= 6) || (c >= 13 && c <= 17) || (r <= 6 && c >= 2 && c <= 17))), [
     ...corner('A', 2, 2), ...corner('B', 17, 2),
     ['^', 2, 9, 6, 18], ['>', 7, 3, 12, 5], ['v', 13, 6, 17, 12], ['g', 13, 18, 17, 18],
-    ['O', 4, 21], ['O', 15, 15], ['s', 8, 2, 11, 2],
+    ['P', 3, 21], ['P', 5, 19], ['O', 15, 5], ['O', 15, 15], ['s', 8, 2, 11, 2],
     ['H', 15, 23], ['S', 4, 24] ]) },
   { name: 'THE SLIDE', map: build('#', [
     ['i', 2, 2, 17, 4], ['i', 15, 5, 17, 8], ['i', 2, 9, 17, 11], ['i', 2, 12, 4, 15], ['i', 2, 16, 17, 18], ['i', 15, 19, 17, 21], ['.', 2, 22, 17, 24],
@@ -811,67 +820,60 @@ const CLASSIC_NEW = [
   { name: 'RUSH HOUR', map: build('.', [
     ['>', 1, 19, 18, 20], ['<', 1, 16, 18, 17], ['>', 1, 13, 18, 14], ['<', 1, 10, 18, 11], ['>', 1, 7, 18, 8],
     ['O', 5, 18], ['O', 13, 15], ['O', 8, 12], ['O', 15, 9],
-    ['k', 8, 4, 11, 4], ['s', 1, 1, 3, 3],
-    ['H', 9, 2], ['H', 17, 3], ['S', 9, 23] ]) },
+    ['#', 5, 5, 13, 5], ['#', 5, 1, 5, 4], ['s', 14, 4, 16, 6],
+    ['H', 8, 3], ['S', 9, 23] ]) },
   { name: 'BRICK WORKS', map: build('.', [
-    ['k', 1, 14, 18, 14], ['.', 2, 14, 3, 14], ['k', 1, 10, 18, 10], ['.', 15, 10, 16, 10], ['k', 1, 6, 12, 6], ['.', 6, 6, 7, 6],
-    ['k', 14, 1, 14, 5], ['k', 15, 5, 18, 5], ['#', 13, 6, 18, 6],
+    ['k', 1, 14, 18, 14], ['.', 2, 14, 5, 14], ['k', 1, 10, 18, 10], ['.', 13, 10, 17, 10], ['k', 1, 6, 8, 6],
+    ['k', 14, 1, 14, 2], ['k', 14, 5], ['#', 13, 6, 18, 6],
     ['O', 9, 18], ['O', 5, 12],
-    ['H', 9, 2], ['H', 16, 3], ['S', 9, 23] ]) },
+    ['H', 16, 3], ['S', 9, 23] ]) },
   { name: 'ZIGZAG', map: put(smooth(carve((c, r) => Math.abs(c + 0.5 - zz(r)) <= 4.3)), [
     ['g', 13, 9, 17, 9], ['g', 1, 17, 5, 17], ['O', 10, 6], ['O', 9, 13], ['O', 9, 21],
     ['H', 3, 2], ['S', 14, 24] ]) },
-  { name: 'ICE RINK', map: put(carve((c, r) => ((c + 0.5 - 10) / 8.6) ** 2 + ((r + 0.5 - 13.5) / 12.4) ** 2 <= 1, 'i'), [
-    ['#', 7, 2, 12, 2], ['#', 7, 2, 7, 4], ['#', 12, 2, 12, 4], ['.', 8, 3, 11, 4],
-    ['#', 2, 11, 3, 11], ['#', 2, 15, 3, 15], ['.', 2, 12, 3, 14], ['#', 16, 11, 17, 11], ['#', 16, 15, 17, 15], ['.', 16, 12, 17, 14],
-    ['O', 6, 8], ['O', 13, 8], ['O', 9, 13], ['O', 6, 18], ['O', 13, 18],
-    ['.', 7, 21, 12, 24],
-    ['H', 9, 3], ['H', 2, 13], ['H', 17, 13], ['S', 9, 23] ]) },
+  // An ice hockey rink: a goal with a goalie (the bumper), a grass crease in front and a board across the middle
+  { name: 'ICE RINK', map: build('i', [
+    ...corner('A', 1, 1), ...corner('B', 18, 1), ...corner('C', 1, 25), ...corner('D', 18, 25),
+    ['.', 5, 4, 14, 10], ['#', 6, 14, 13, 14], ['o', 9, 8], ['O', 5, 11], ['O', 14, 11], ['O', 4, 18], ['O', 15, 18],
+    ['#', 7, 3, 12, 3], ['#', 7, 3, 7, 5], ['#', 12, 3, 12, 5], ['.', 8, 21, 11, 24],
+    ['H', 9, 4], ['S', 9, 23] ]) },
+  // The mill race: the current picks the ball up bottom left, carries it round the outside and drops it on the island
+  // below the bridge. A water wheel turns beside the bridge (two bars at right angles).
   { name: 'MILL RACE', map: build('.', [
-    ['<', 3, 11, 18, 13], ['w', 1, 11, 2, 13], ['>', 1, 17, 16, 18], ['w', 17, 17, 18, 18],
-    ['b', 1, 11, 2, 11], ['s', 12, 4, 16, 5], ['O', 6, 7], ['O', 10, 21],
-    ['T', 2, 24], ['T', 2, 8],
-    ['H', 14, 2], ['S', 5, 23] ]) },
-  { name: 'CROSSFIRE', map: put(carve((c, r) => Math.abs(c + 0.5 - 10) <= 2.6 || Math.abs(r + 0.5 - 13.5) <= 2.6), [
-    ['<', 1, 11, 6, 15], ['<', 13, 11, 18, 15], ['v', 8, 1, 11, 9], ['o', 9, 12], ['o', 10, 14], ['o', 8, 15], ['o', 11, 11],
-    ['k', 2, 11, 2, 15], ['g', 14, 11, 14, 15],
-    ['H', 1, 13], ['H', 18, 13], ['H', 9, 1], ['S', 9, 24] ]) },
+    ['#', 4, 4, 15, 21], ['.', 5, 5, 14, 20],
+    ['^', 1, 4, 3, 22], ['7', 1, 23, 5, 25], ['7', 4, 22, 5, 22], ['9', 1, 1, 3, 3], ['>', 4, 1, 15, 3], ['3', 16, 1, 18, 3],
+    ['v', 16, 4, 18, 15], ['<', 15, 16, 18, 18], ['1', 16, 16, 18, 18],
+    ['A', 1, 1], ['B', 18, 1], ['C', 1, 25], ['#', 16, 19, 18, 21], ['#', 18, 18], ['D', 17, 18], ['#', 18, 17], ['D', 18, 16],
+    ['w', 5, 11, 14, 13], ['b', 8, 11, 12, 13], ['O', 9, 8], ['s', 10, 5, 13, 6], ['w', 8, 24, 11, 25],
+    ['H', 6, 6], ['S', 16, 23] ]),
+    movers: [ { t: 'spin', x: 7.5, y: 12.5, len: 12, speed: 0.02 }, { t: 'spin', x: 7.5, y: 12.5, len: 12, speed: 0.02, a: Math.PI / 2 } ] },
+  { name: 'CROSSFIRE', map: build('#', [
+    ['.', 6, 1, 13, 25], ['.', 1, 10, 18, 16],
+    ['>', 1, 11, 18, 15], ['s', 16, 10, 18, 16], ['#', 6, 7, 10, 7], ['o', 9, 18],
+    ['H', 7, 3], ['S', 9, 24] ]) },
   { name: 'THE MAZE', map: build('.', [
-    ['#', 1, 4, 15, 4], ['#', 4, 8, 18, 8], ['#', 1, 12, 15, 12], ['#', 4, 16, 18, 16], ['#', 1, 20, 15, 20],
-    ['#', 9, 17, 9, 18], ['#', 6, 14, 6, 15], ['#', 12, 13, 12, 14], ['#', 10, 10, 10, 11], ['#', 7, 5, 7, 6], ['#', 13, 6, 13, 7],
-    ['g', 1, 17, 2, 19], ['g', 16, 13, 18, 15], ['g', 1, 9, 2, 11],
-    ['T', 2, 24], ['T', 17, 6], ['U', 17, 14], ['U', 5, 22],
+    ['#', 1, 4, 13, 4], ['#', 6, 8, 18, 8], ['#', 1, 12, 13, 12], ['#', 6, 16, 18, 16], ['#', 1, 20, 13, 20],
+    ['#', 9, 17], ['#', 10, 11],
+    ['T', 2, 24], ['T', 2, 10],
     ['H', 3, 2], ['S', 9, 23] ]) },
   { name: 'GAUNTLET', map: build('#', [
-    ['.', 4, 1, 15, 25],
-    ['x', 4, 20, 9, 20], ['x', 12, 20, 15, 20], ['V', 7, 16], ['V', 12, 15], ['g', 6, 12, 15, 12], ['k', 4, 8, 15, 8],
-    ['o', 6, 5], ['o', 12, 5], ['o', 9, 4], ['O', 5, 23], ['O', 14, 23],
-    ['H', 9, 2], ['S', 9, 24] ]) },
+    ['.', 3, 1, 16, 25],
+    ['x', 7, 19, 12, 20], ['x', 3, 14, 6, 15], ['x', 13, 14, 16, 15], ['x', 8, 9, 11, 10], ['k', 7, 6, 12, 6], ['O', 9, 17],
+    ['H', 9, 3], ['S', 9, 24] ]) },
+  // The finish: round the pit, over the lake, then into a big dish that rolls the ball down to the last cup
   { name: 'GRAND FINALE', map: build('.', [
-    ['#', 11, 2, 17, 2], ['#', 11, 2, 11, 8], ['#', 17, 2, 17, 8], ['#', 11, 8, 12, 8], ['#', 15, 8, 17, 8], ['k', 12, 6, 16, 6],
-    ['^', 1, 6, 3, 14], ['9', 1, 1, 3, 5], ['>', 4, 1, 9, 3],
-    ['k', 4, 15, 18, 15], ['g', 6, 11, 9, 12], ['O', 7, 19], ['O', 12, 21], ['s', 15, 18, 17, 19],
-    ['T', 17, 24], ['T', 8, 9],
-    ['H', 14, 4], ['S', 3, 23] ]),
-    movers: [ { t: 'spin', x: 14, y: 9.5, len: 14, speed: 0.035 } ] },
+    ['#', 1, 19, 11, 19], ['x', 7, 23, 9, 25], ['O', 14, 22], ['w', 1, 12, 18, 15], ['b', 2, 12, 6, 15],
+    ['#', 8, 8, 8, 11], ['o', 9, 5], ...dish(14, 5, 3),
+    ['H', 14, 5], ['S', 3, 22] ]) },
 ];
-// Fixes from play-testing with the par robot
-const CLASSIC_TWEAKS = {
-  'GAUNTLET': [['.', 9, 8, 10, 8], ['.', 8, 20, 11, 20], ['.', 7, 16], ['.', 12, 15], ['V', 5, 16], ['V', 14, 15]],
-  'BRICK WORKS': [['.', 2, 14, 4, 14], ['.', 14, 10, 16, 10], ['.', 5, 6, 7, 6]],
-  'PINBALL': [['.', 2, 2], ['.', 8, 2], ['.', 14, 2], ['H', 8, 9], ['H', 3, 11], ['k', 1, 1, 3, 1], ['k', 5, 1, 11, 1], ['k', 13, 1, 15, 1]],
-  'ICE RINK': [['i', 8, 3, 11, 4], ['H', 9, 3], ['k', 4, 13], ['k', 15, 13], ['o', 9, 6], ['O', 4, 12], ['O', 4, 14], ['O', 15, 12], ['O', 15, 14]],
-  'CROSSFIRE': [['k', 3, 11, 3, 15], ['O', 16, 13], ['O', 8, 4], ['O', 11, 4]],
-  'THE MAZE': [['.', 17, 6], ['T', 2, 10]],
-};
-// Pars from the par robot (its median over 7 rounds, after the fixes above)
-const CLASSIC_PAR = { 'LILY PADS': 4, 'BRICK WORKS': 4, 'THE MAZE': 4, 'GRAND FINALE': 4, 'HORSESHOE': 4 };
+// Pars: about what a player with ordinary aim usually takes (play-tested Dec 2026); any hole not listed is par 3
+const CLASSIC_PAR = { 'BUNKERS': 4, 'ISLAND GREEN': 4, 'LILY PADS': 5, 'WINDMILL': 4, 'BRICK WORKS': 5, 'THE MAZE': 4, 'GRAND FINALE': 5, 'HORSESHOE': 4 };
+// Holes changed again after play-testing (Dec 2026): they get another fresh best
+const CLASSIC_REDONE = new Set(['BUNKERS', 'ISLAND GREEN', 'LILY PADS', 'WINDMILL', 'PINBALL', 'HORSESHOE', 'RUSH HOUR', 'BRICK WORKS', 'ICE RINK', 'MILL RACE', 'CROSSFIRE', 'THE MAZE', 'GAUNTLET', 'GRAND FINALE']);
 CLASSIC_NEW.forEach((L, i) => {
-  if (CLASSIC_TWEAKS[L.name]) L.map = put(L.map, CLASSIC_TWEAKS[L.name]);
   L.par = CLASSIC_PAR[L.name] || 3;
   if (L.theme === undefined) L.theme = i === 0 ? 0 : (i * 3) % 7;
   L.triDiag = true; L.warpBFS = true; L.bounce = 0.1;
-  L.bestKey = 'CLASSIC2 ' + L.name;   // new holes, so old bests for the same names don't carry over
+  L.bestKey = (CLASSIC_REDONE.has(L.name) ? 'CLASSIC3 ' : 'CLASSIC2 ') + L.name;   // new holes, so old bests for the same names don't carry over
 });
 LEVELS.length = 0; LEVELS.push(...CLASSIC_NEW);
 // end of Classic
@@ -1588,7 +1590,7 @@ function botShots(L, seed, tries = 60) {
   const back = o => { ball = { ...o.b }; strokes = o.s; lf = o.lf; state = o.st; grid = o.g.map(r => r.slice()); updateMovers(true); };
   const sim = (a, p) => { shoot(Math.cos(a), Math.sin(a), p); for (let f = 0; ball.moving && f < 1500 && state === 'play'; f++) { lf++; updateMovers(false); stepBall(); } };
   let result = 99;
-  while (state === 'play' && strokes < MAX_STROKES) {
+  while (state === 'play' && strokes < BOT_MAX_STROKES) {
     const s0 = snap(); let bv = 1e9, ba = 0, bp = 1;
     for (let i = 0; i < tries; i++) {
       const a = rnd() * 6.2832, p = 0.1 + rnd() * 0.9;
@@ -1874,7 +1876,7 @@ function toggleKit(id) {
 // During play. armed = a before-the-shot booster waiting for the next putt; ball.boost = the one riding on this shot
 let armed = null;
 function useBoost(id) {
-  if (state !== 'play' && state !== 'intro') return;
+  if (!BOOSTERS_ON || (state !== 'play' && state !== 'intro')) return;
   state = 'play';
   const b = boostInfo(id);
   if (armed === id) { armed = null; return; }   // tap again to put it back
@@ -1970,7 +1972,7 @@ function load(i) {
   movers = (L.movers || []).map(m => m.t === 'slide'
     ? { t: 'slide', x0: m.c * TS, y0: (m.r + off) * TS, w: m.w * TS, h: m.h * TS,
         dx: (m.dc || 0) * TS, dy: (m.dr || 0) * TS, period: m.period, phase: m.phase || 0, x: 0, y: 0, vx: 0, vy: 0 }
-    : { t: 'spin', cx: m.x * TS, cy: (m.y + off) * TS, len: m.len, speed: m.speed, a0: m.a || 0, a: 0 });
+    : { t: 'spin', cx: m.x * TS, cy: (m.y + off) * TS, len: m.len, speed: m.speed, a0: m.a || 0, a: 0, off, mill: m.mill, hide: m.hide });
   // Round posts, given in tile units (x, y can be a tile corner); r in pixels
   posts = (L.posts || []).map(p => ({ x: p.x * TS, y: (p.y + off) * TS, r: p.r }));
   posts = posts.concat(logs);
@@ -2110,7 +2112,6 @@ function nextHole() {
   if (mode === 'practice' && testing()) { aim = null; load(lvl); state = 'intro'; timer = 70; return; }   // editor test: play it again
   if (mode === 'practice') { aim = null; state = 'select'; return; }
   if (mode === 'daily') {
-    if (!daily.days[dailyNo]) recordDaily(MAX_STROKES, false);   // ran out of shots: still counts as today's go
     aim = null; shareMsg = null; state = 'daily'; sfx('fanfare');
     if (!dailyReplay && daily.days[dailyNo].sunk !== false) {
       const s = daily.days[dailyNo].first;
@@ -2365,8 +2366,8 @@ function stopBall(t) {
   // a booster ball that comes to rest on water or a pit goes back to its spot, no penalty
   if (t === 'w' || t === 'x') { ball.x = ball.shotX; ball.y = ball.shotY; toast = { text: 'WASHED BACK', t: 60 }; }
   ball.boost = null;
-  if (strokes >= MAX_STROKES) {
-    scores[lvl] = MAX_STROKES; newHoleBest = false; sunkLabel = 'MAX SHOTS'; state = 'sunk'; timer = 110;
+  if (botting && strokes >= BOT_MAX_STROKES) {   // the par robot gives up here; players can keep going
+    state = 'sunk';
   }
 }
 
@@ -2606,6 +2607,14 @@ function drawCourse() {
   }
 }
 
+function iceLook() {
+  const spots = new Set([start, ...holes, ...bumpers, ...posts].map(p => Math.floor(p.x / TS) + ',' + Math.floor(p.y / TS)));
+  return grid.map((row, r) => row.map((t, c) => {
+    if (isDiag(t)) { const [ox, oy] = DIAG[t]; return tile(c + ox, r) === 'i' || tile(c, r + oy) === 'i' ? 'i' : t; }
+    if (t !== '.' || !spots.has(c + ',' + r)) return t;
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dc, dr]) => tile(c + dc, r + dr) === 'i').length >= 3 ? 'i' : t;
+  }));
+}
 function drawCourseStatic() {
   liveWater = []; liveSlopes = [];
   // 1. ground: the space outside the course, grass everywhere else
@@ -2627,6 +2636,10 @@ function drawCourseStatic() {
     }
   }
   // 2. surfaces, as smooth patches with rounded outside corners
+  // On ice, corner pieces and the squares under logs, posts, cups and the tee are painted as ice too (looks only:
+  // the real grid comes back straight after this step)
+  const realGrid = grid;
+  grid = iceLook();
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const t = grid[r][c], x = c * TS, y = r * TS + OY, same = u => u === t;
     if (t === 's') {
@@ -2672,6 +2685,7 @@ function drawCourseStatic() {
       if (tile(c, r + 1) === 'w') ctx.fillRect(x, y + TS - 1, TS, 1);
     }
   }
+  grid = realGrid;
   // 3. soft shadows cast on the ground by walls above and to the left
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const t = grid[r][c], x = c * TS, y = r * TS + OY;
@@ -2779,14 +2793,24 @@ function drawTee() {
   }
   ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.roundRect(x0 + 0.4, y0 + 0.4, 15.2, 15.2, 2.8); ctx.stroke();
   ctx.restore();
-  const h0 = holes[0] || hole;
-  const vert = Math.abs(h0.y - start.y) >= Math.abs(h0.x - start.x);
-  const bx = vert ? 0 : -Math.sign(h0.x - start.x) * 5, by = vert ? -Math.sign(h0.y - start.y) * 5 : 0;
-  for (const s of [-5, 5]) {
-    const mx = start.x + (vert ? s : bx), my = start.y + (vert ? by : s);
-    if (solid(tileAt(mx, my)) || isDiag(tileAt(mx, my))) continue;
+  // Tee markers: always a pair side by side, just behind the ball (towards the nearer end of the course).
+  // On a tight tee they move in front, level with the ball or closer together, so that both still fit.
+  for (const [mx, my] of teeMarkers()) {
     circle(mx + 0.4, my + OY + 0.6, 1.3, 'rgba(0,0,0,0.3)'); circle(mx, my + OY, 1.2, '#ff4d6d'); circle(mx - 0.4, my + OY - 0.4, 0.4, '#ffc2cf');
   }
+}
+function teeMarkers() {
+  const free = (x, y) => !solid(tileAt(x, y)) && !isDiag(tileAt(x, y));
+  // How far the lane runs each way from the tee, in tiles. In a lane that only runs sideways the pair stands behind the ball, across the lane.
+  const run = (dx, dy) => { let n = 0; while (n < 30 && free(start.x + dx * TS * (n + 1), start.y + dy * TS * (n + 1))) n++; return n; };
+  const up = run(0, -1), down = run(0, 1), left = run(-1, 0), right = run(1, 0);
+  const side = Math.max(up, down) <= 2 && Math.max(left, right) >= 5;
+  const back = side ? (right >= left ? -5 : 5) : start.y > ROWS * TS / 2 ? 5 : -5;
+  for (const d of [5, 3.8]) for (const b of [back, -back, 0]) {
+    const pair = side ? [[start.x + b, start.y - d], [start.x + b, start.y + d]] : [[start.x - d, start.y + b], [start.x + d, start.y + b]];
+    if (pair.every(p => free(p[0], p[1]))) return pair;
+  }
+  return [];
 }
 // Tunnel holes: a dark hole with a glowing purple rim and two swirling arcs
 function drawPortals() {
@@ -2833,7 +2857,7 @@ function drawWhirls() {
 }
 // Booster buttons in the bottom corner (Play Round and Hole Select only)
 function drawBoostBar() {
-  if (!perksOn() || (state !== 'play' && state !== 'intro')) return;
+  if (!BOOSTERS_ON || !perksOn() || (state !== 'play' && state !== 'intro')) return;
   // sits in the strip under the course (the holes are 27 rows tall, leaving 16px at the bottom)
   player.kit.forEach((id, i) => {
     const b = boostInfo(id), cx = 12 + i * 24, cy = H - 8, n = player.boost[id];
@@ -2906,6 +2930,14 @@ function drawBumpers() {
 // Moving blocks (rounded, hazard stripes) and windmill bars (rounded wooden beams)
 function drawMovers() {
   for (const m of movers) {
+    if (m.hide) continue;
+    if (m.mill) {   // just the shadows here: drawMill does the rest, on top of the ball
+      const b = m.mill, y = (b.r0 + m.off) * TS + OY, h = (b.r1 + 1 - b.r0) * TS;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(b.c0 * TS, y + 2, (b.d0 - b.c0) * TS + 2, h + 1); ctx.fillRect((b.d1 + 1) * TS, y + 2, (b.c1 - b.d1) * TS + 3, h + 1);
+      ctx.fillRect(b.d0 * TS, y, (b.d1 + 1 - b.d0) * TS, h - 2);
+      continue;
+    }
     if (m.t === 'slide') {
       const x = m.x, y = m.y + OY, w = m.w, h = m.h;
       rrect(x + 1, y + 1.5, w, h, 2, 'rgba(0,0,0,0.25)');
@@ -2948,6 +2980,49 @@ function powerCol(p) {
   return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
 }
 // Aim guide: a trail of dots that shrink and fade, an arrowhead, and a power ring round the ball
+// A windmill: one building with a doorway the ball rolls through, and four sails turning in front of it.
+// Drawn after the ball, so the ball goes under the roof; the roof over the doorway turns see-through while it's there.
+function drawMill() {
+  for (const m of movers) {
+    if (!m.mill) continue;
+    const { c0, r0, c1, r1, d0, d1 } = m.mill, off = m.off;
+    const x = c0 * TS, w = (c1 + 1 - c0) * TS, y = (r0 + off) * TS + OY, h = (r1 + 1 - r0) * TS;
+    const dx = d0 * TS, dw = (d1 + 1 - d0) * TS, roofH = h - 8;
+    const under = state !== 'sunk' && ball.x > dx - R && ball.x < dx + dw + R && ball.y + OY > y - 5 && ball.y + OY < y + h;
+    const roof = (rx, rw) => {
+      ctx.fillStyle = '#7a2f25'; ctx.fillRect(rx, y - 2, rw, roofH + 1.5);
+      ctx.fillStyle = '#c9503c'; ctx.fillRect(rx, y - 2, rw, roofH);
+      ctx.fillStyle = 'rgba(60,10,5,0.28)'; for (let k = 3; k < roofH; k += 4) ctx.fillRect(rx, y - 2 + k, rw, 1);
+      ctx.fillStyle = '#e8836b'; ctx.fillRect(rx, y - 2, rw, 1);
+    };
+    for (const [wx, ww] of [[x, dx - x], [dx + dw, x + w - dx - dw]]) {
+      ctx.fillStyle = '#f3e7cf'; ctx.fillRect(wx, y + h - 9, ww, 9);
+      ctx.fillStyle = '#cdbb98'; ctx.fillRect(wx, y + h - 2, ww, 2);
+      for (const q of [wx + 4, wx + ww - 9]) {
+        ctx.fillStyle = '#6b4a2b'; ctx.fillRect(q - 0.7, y + h - 7, 6.4, 5);
+        ctx.fillStyle = '#8fd0f0'; ctx.fillRect(q, y + h - 6.3, 5, 3.6);
+      }
+    }
+    roof(x - 2, dx - x + 2); roof(dx + dw, x + w - dx - dw + 2);
+    ctx.save(); if (under) ctx.globalAlpha = 0.35;
+    roof(dx, dw);
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(dx, y - 2 + roofH, dw, 2);   // the beam over the doorway
+    ctx.restore();
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(dx - 1.5, y + h - 9, 1.5, 9); ctx.fillRect(dx + dw, y + h - 9, 1.5, 9);
+    const cx = m.cx, cy = m.cy + OY, L = m.len;
+    for (const sh of [true, false]) for (let k = 0; k < 4; k++) {
+      ctx.save(); ctx.translate(cx + (sh ? 1 : 0), cy + (sh ? 1.6 : 0)); ctx.rotate(m.a + k * Math.PI / 2);
+      if (sh) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(0, -1.5, L + 1, 3); }
+      else {
+        ctx.fillStyle = '#fff6e0'; ctx.fillRect(4, -1.7, L - 3, 3.4);
+        ctx.fillStyle = '#d8c39a'; for (let q = 6.5; q < L; q += 3) ctx.fillRect(q, -1.7, 0.6, 3.4);
+        ctx.fillStyle = '#8a5529'; ctx.fillRect(0, -0.5, L + 1, 1);
+      }
+      ctx.restore();
+    }
+    circle(cx, cy, 2.8, '#5e3518'); circle(cx, cy, 1.9, '#f5b83d'); circle(cx - 0.5, cy - 0.5, 0.6, '#fff1c0');
+  }
+}
 function drawAim() {
   if (!aim || ball.moving) return;
   const { nx, ny, pw } = aimVec();
@@ -3110,8 +3185,8 @@ function drawShop() {
     else { coin(x + 12, y + 36.5, 2.8); utext(String(b.price), x + 31, y + 39, player.coins >= b.price ? '#1d5c18' : '#c0392b', 7.6); }
   });
   if (shopSel === null) {
-    ubutton(8, 238, 70, 13, 'BOOSTERS', () => { state = 'boost'; uiMsg = null; }, '#ff8a3d', '#c4561a', 9);
-    ubutton(82, 238, 70, 13, 'BACK', () => { state = menuFrom; }, '#2fbf71', '#1c8a4f', 9);
+    if (BOOSTERS_ON) ubutton(8, 238, 70, 13, 'BOOSTERS', () => { state = 'boost'; uiMsg = null; }, '#ff8a3d', '#c4561a', 9);
+    ubutton(BOOSTERS_ON ? 82 : 45, 238, 70, 13, 'BACK', () => { state = menuFrom; }, '#2fbf71', '#1c8a4f', 9);
   }
   else drawBallDetail(BALLS[shopSel]);
   if (uiMsg) { rrect(10, 222, W - 20, 13, 6.5, '#13400f'); utext(uiMsg.text, W / 2, 231, '#ffe066', 7.4); }
@@ -3478,7 +3553,7 @@ function drawTitle() {
 let shareMsg = null;
 function shareText() {
   const d = daily.days[dailyNo], L = dailyLvl;
-  const icons = d.log.map(v => v === 2 ? '💧' : '⚪').join('');
+  const icons = d.log.slice(0, 15).map(v => v === 2 ? '💧' : '⚪').join('') + (d.log.length > 15 ? '…' : '');
   const line = d.sunk !== false
     ? icons + '⛳ ' + d.first + ' (' + toPar(d.first - L.par) + ')'
     : icons + '❌';
@@ -3528,7 +3603,7 @@ function drawDaily() {
   txtS(ok ? String(s) : '-', W / 2, 84, dd < 0 ? C.grassA : dd > 0 ? C.red : C.white, 3, 'center');
   txt(ok ? (s === 1 ? 'SHOT' : 'SHOTS') + '  ' + toPar(dd) : 'OUT OF SHOTS', W / 2, 106, C.grey, 1, 'center');
   // shot dots: white = shot, blue = water, flag = in the cup
-  const n = d.log.length + 1, sp = 8, x0 = Math.round(W / 2 - (n - 1) * sp / 2);
+  const n = d.log.length + 1, sp = Math.min(8, 120 / Math.max(1, n - 1)), x0 = Math.round(W / 2 - (n - 1) * sp / 2);
   d.log.forEach((v, i) => disc(x0 + i * sp, 120, 2, v === 2 ? C.water : C.white));
   const fx = x0 + d.log.length * sp;
   if (ok) { ctx.fillStyle = C.white; ctx.fillRect(fx, 116, 1, 7); ctx.fillStyle = C.red; ctx.fillRect(fx + 1, 116, 3, 2); }
@@ -3636,7 +3711,7 @@ function draw() {
   if (state === 'golfer') { drawGolfer(); return; }
   if (state === 'reward') { drawReward(); return; }
 
-  drawCourse(); drawPortals(); drawWhirls(); drawHole(); drawBumpers(); drawMovers(); drawAim(); drawBoostAura(); drawBall(); drawParticles(); drawHUD(); drawBoostBar();
+  drawCourse(); drawPortals(); drawWhirls(); drawHole(); drawBumpers(); drawMovers(); drawAim(); drawBoostAura(); drawBall(); drawMill(); drawParticles(); drawHUD(); drawBoostBar();
 
   const L = cur();
   if (state === 'intro') {
