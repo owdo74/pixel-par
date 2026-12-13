@@ -9,6 +9,8 @@
   swap('    sim(ba, bp);\n', '    sim(ba + (rnd() + rnd() - 1) * 0.07, Math.max(0.08, Math.min(1, bp * (1 + (rnd() + rnd() - 1) * 0.12))));\n');
   swap('dist[nr][nc] > dist[r][c] + 1) { dist[nr][nc] = dist[r][c] + 1; q.push([nc, nr]); }',
     'dist[nr][nc] > dist[r][c] + (isBrick(t) ? 14 : 1)) { dist[nr][nc] = dist[r][c] + (isBrick(t) ? 14 : 1); q.push([nc, nr]); }');
+  // diagonal walls block the robot's route, as they block the ball
+  swap('t !== \'w\' && t !== \'x\' && !logAt', 't !== \'w\' && t !== \'x\' && !(L.triDiag && isDiag(t)) && !logAt');
   window.person = (0, eval)('(' + src + ')');
   window.playtest = (hole, rounds = 15) => Array.from({ length: rounds }, (_, k) => person(hole, (k + 1) * 7919)).sort((a, b) => a - b).join(',');
 }
