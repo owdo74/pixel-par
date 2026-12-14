@@ -601,18 +601,19 @@ const inStar = (x, y) => { let ins = false; for (let i = 0, j = 9; i < 10; j = i
 const CHRISTMAS = [
   { name: 'SNOWY START', map: build('.', [
     ['#', 1, 8, 12, 17], ['s', 13, 8, 14, 10], ['s', 1, 18, 3, 19],
-    ['O', 4, 21], ['O', 9, 23], ['O', 15, 14], ['O', 16, 20], ['O', 6, 4], ['O', 10, 2],
-    ['k', 13, 1, 13, 5], ['k', 14, 5, 18, 5],
-    ['H', 16, 3], ['S', 3, 23] ]) },
-  { name: 'CANDY CANE', map: put(rim(carve((c, r) => r >= 2 && ((c >= 12 && c <= 15) || (r <= 5 && c >= 4 && c <= 15) || (c >= 4 && c <= 7 && r <= 12)))), [
+    ['O', 4, 21], ['O', 9, 23], ['O', 15, 14], ['O', 16, 20], ['O', 9, 4], ['O', 13, 2],
+    ['k', 6, 1, 6, 5], ['k', 3, 5, 5, 5],
+    ['H', 3, 3], ['S', 3, 23] ]) },
+  { name: 'CANDY CANE', tee: [14, 24.5], cup: [6, 12.5], movers: [{ t: 'spin', x: 14, y: 19, len: 11, speed: 0.025 }],
+    map: put(rim(carve((c, r) => r >= 2 && ((c >= 12 && c <= 15) || (r <= 5 && c >= 4 && c <= 15) || (c >= 4 && c <= 7 && r <= 12)))), [
     ['A', 4, 2], ['B', 15, 2],
-    ['s', 12, 19, 15, 19], ['s', 12, 15, 15, 15], ['^', 12, 6, 15, 12], ['7', 12, 2, 15, 5], ['<', 8, 2, 11, 5], ['1', 4, 2, 7, 3], ['v', 4, 4, 7, 7],
-    ['k', 4, 10, 7, 10], ['O', 6, 8],
+    ['s', 12, 15, 15, 15], ['^', 12, 6, 15, 12], ['7', 12, 2, 15, 5], ['<', 8, 2, 11, 5], ['1', 4, 2, 7, 3], ['v', 4, 4, 7, 7],
+    ['k', 4, 10, 7, 10], ['x', 4, 12], ['x', 7, 12], ['O', 6, 8],
     ['H', 5, 12], ['S', 13, 24] ]) },
-  { name: 'PRESENT PILE', map: build('.', [
-    ['k', 5, 3, 14, 9], ['.', 7, 5], ['.', 12, 5], ['.', 9, 8], ['.', 10, 8],
-    ['O', 2, 3], ['O', 17, 3], ['O', 3, 14], ['O', 16, 14], ['s', 7, 17, 12, 18],
-    ['H', 7, 5], ['H', 12, 5], ['H', 9, 8], ['S', 9, 23] ]) },
+  { name: 'PRESENT PILE', tee: [10, 23.5], cup: [10, 7], map: build('.', [
+    ['k', 4, 4, 15, 9], ['.', 8, 5, 11, 8], ['#', 7, 5, 7, 9], ['#', 12, 5, 12, 9], ['#', 8, 9, 11, 9],
+    ['O', 2, 3], ['O', 17, 3], ['O', 3, 15], ['O', 16, 15], ['s', 7, 17, 12, 18],
+    ['H', 9, 7], ['S', 9, 23] ]) },
   { name: 'FROZEN POND', map: put(build('.', []).map((row, r) => [...row].map((t, c) => t === '.' && ((c + 0.5 - 10) / 8) ** 2 + ((r + 0.5 - 13.5) / 9.5) ** 2 <= 1 ? 'i' : t).join('')), [
     ['w', 6, 10, 7, 11], ['w', 12, 15, 13, 16], ['w', 9, 7], ['w', 10, 19],
     ['O', 1, 1], ['O', 3, 2], ['O', 17, 6], ['O', 2, 18], ['O', 16, 22], ['O', 18, 12],
@@ -633,21 +634,24 @@ const CHRISTMAS = [
     ['T', 15, 7], ['T', 3, 14], ['U', 9, 2], ['U', 16, 24],
     ['k', 6, 20, 12, 20], ['k', 6, 21, 6, 25], ['k', 12, 21, 12, 25], ['O', 15, 16], ['O', 3, 22],
     ['H', 9, 23], ['S', 3, 5] ]) },
-  { name: 'SNOWMAN', map: put(carve((c, r) => { const x = c + 0.5 - 10, y = r + 0.5;
+  { name: 'SNOWMAN', tee: [10, 22.5], cup: [10, 4], movers: [{ t: 'spin', x: 10, y: 10.5, len: 19, speed: 0.022 }],
+    map: put(carve((c, r) => { const x = c + 0.5 - 10, y = r + 0.5;
       return Math.hypot(x, y - 5.5) <= 3.7 || Math.hypot(x, y - 12.6) <= 5.3 || Math.hypot(x, y - 20.6) <= 6.4; }), [
-    ['x', 8, 4], ['x', 11, 4], ['s', 6, 8, 13, 8],
-    ['o', 9, 11], ['o', 10, 13], ['o', 9, 15],
-    ['H', 9, 6], ['S', 9, 22] ]) },
-  { name: 'GINGERBREAD HOUSE', map: put(carve((c, r) => { const x = Math.abs(c + 0.5 - 10);
+    ['x', 7, 4], ['x', 12, 4], ['s', 6, 8, 13, 8],
+    ['o', 7, 14], ['o', 12, 14], ['o', 10, 16],
+    ['H', 9, 3], ['S', 9, 22] ]) },
+  { name: 'GINGERBREAD HOUSE', cup: [10, 6], map: put(carve((c, r) => { const x = Math.abs(c + 0.5 - 10);
       return r >= 22 || (r >= 10 && c >= 3 && c <= 16) || (r >= 3 && r <= 9 && x <= r - 2.4); }), [
     ['#', 3, 21, 8, 21], ['#', 11, 21, 16, 21],
     ['k', 5, 13, 6, 14], ['k', 13, 13, 14, 14], ['k', 4, 8, 15, 8],
     ['o', 4, 10], ['o', 15, 10], ['o', 9, 17], ['O', 2, 24], ['O', 17, 23],
-    ['H', 9, 5], ['H', 5, 12], ['S', 3, 24] ]) },
-  { name: 'ICICLES', map: build('i', [
-    ...icicle(3, 6), ...icicle(7, 9), ...icicle(11, 5), ...icicle(15, 8),
-    ['.', 7, 22, 12, 25], ['s', 3, 14, 4, 15], ['s', 15, 12, 16, 13], ['O', 9, 17],
-    ['H', 5, 2], ['H', 13, 2], ['H', 9, 2], ['S', 9, 24] ]) },
+    ['H', 9, 5], ['S', 3, 24] ]) },
+  { name: 'ICICLES', tee: [10, 23.5], cup: [10, 3], map: build('i', [
+    ...icicle(7, 5), ...icicle(11, 5),
+    ['#', 7, 10, 18, 10], ...[7, 9, 11, 13, 15, 17].flatMap(c => [['B', c, 11], ['A', c + 1, 11]]),
+    ['#', 1, 17, 12, 17],
+    ['.', 7, 22, 12, 25], ['s', 16, 13, 18, 14], ['s', 1, 6, 3, 7], ['O', 15, 20], ['O', 4, 13],
+    ['H', 9, 2], ['S', 9, 23] ]) },
   { name: 'STOCKINGS', map: build('.', [
     ...stocking(1), ...stocking(8), ['o', 16, 9], ['o', 15, 16], ['O', 4, 19], ['O', 13, 20], ['s', 6, 2, 13, 2],
     ['S', 9, 23] ]) },
@@ -655,32 +659,35 @@ const CHRISTMAS = [
     const ops = [];
     [[18, 14], [14, 3], [10, 12], [6, 5]].forEach(([r, g]) => { for (let c = 1; c <= 18; c++) if (c < g || c > g + 2) ops.push(['O', c, r]); });
     return build('.', [...ops, ['>', 1, 19, 13, 21], ['<', 6, 15, 18, 17], ['>', 1, 11, 11, 13], ['<', 8, 7, 18, 9],
-      ['s', 15, 22, 18, 25], ['H', 9, 2], ['H', 16, 3], ['S', 9, 24]]);
+      ['s', 15, 22, 18, 25], ['#', 15, 3, 15, 5], ['H', 17, 4], ['S', 9, 24]]);
   })() },
-  { name: 'SNOWFLAKE', map: put(carve((c, r) => { const dx = c + 0.5 - 10, dy = r + 0.5 - 13.5, ax = Math.abs(dx), ay = Math.abs(dy);
+  { name: 'SNOWFLAKE', tee: [10, 24], cup: [10, 3], map: put(carve((c, r) => { const dx = c + 0.5 - 10, dy = r + 0.5 - 13.5, ax = Math.abs(dx), ay = Math.abs(dy);
       return (ax <= 2.1) || (ay <= 2.1) || (Math.abs(ax - ay) <= 1.8 && ax <= 8) || Math.hypot(dx, dy) <= 3.6; }), [
     ['i', 7, 11, 12, 16], ['s', 9, 1, 10, 1], ['s', 1, 13, 1, 14], ['s', 18, 13, 18, 14],
-    ['o', 9, 7], ['o', 13, 13], ['o', 5, 14],
-    ['H', 16, 6], ['H', 3, 6], ['S', 9, 24] ]) },
-  { name: 'TOY WORKSHOP', map: build('.', [
-    ['>', 1, 4, 15, 5], ['<', 4, 9, 18, 10], ['>', 1, 14, 15, 15], ['<', 4, 19, 18, 20],
-    ['k', 16, 3, 16, 6], ['k', 3, 8, 3, 11], ['k', 9, 14], ['k', 12, 19], ['k', 7, 4],
-    ['#', 7, 12, 12, 12], ['O', 2, 17], ['O', 17, 12], ['s', 15, 23, 18, 25],
-    ['H', 17, 5], ['H', 2, 10], ['S', 9, 24] ]) },
+    ['o', 9, 7], ['o', 13, 13], ['o', 5, 14], ['o', 8, 6], ['o', 11, 6],
+    ['H', 9, 3], ['S', 9, 24] ]) },
+  { name: 'TOY WORKSHOP', tee: [10, 23.5], cup: [10, 4.5], map: build('.', [
+    ['#', 1, 17, 13, 17], ['#', 6, 9, 18, 9],
+    ['>', 6, 11, 13, 15], ['<', 6, 19, 13, 21], ['>', 13, 1, 15, 7], ['<', 4, 1, 6, 7],
+    ['k', 9, 6, 10, 6],
+    ['O', 2, 3], ['O', 17, 3], ['O', 3, 18], ['O', 16, 12], ['s', 15, 23, 18, 25],
+    ['H', 9, 4], ['S', 9, 23] ]) },
   { name: 'SNOWBALL FIGHT', map: build('.', [
     ['#', 2, 8, 6, 8], ['#', 2, 8, 2, 12], ['s', 3, 9, 6, 9],
     ['#', 13, 18, 17, 18], ['#', 17, 14, 17, 18], ['s', 13, 17, 16, 17],
     ['o', 9, 6], ['o', 12, 8], ['o', 7, 11], ['o', 10, 13], ['o', 13, 12], ['o', 6, 16], ['o', 9, 17],
     ['O', 15, 3], ['O', 3, 21],
     ['H', 4, 10], ['H', 15, 16], ['S', 9, 24] ]) },
-  { name: 'NORTH POLE', map: build('.', [
-    ['#', 1, 3, 16, 3], ['#', 16, 3, 16, 23], ['#', 3, 23, 16, 23], ['#', 3, 6, 3, 23],
-    ['#', 4, 6, 13, 6], ['#', 13, 7, 13, 20], ['#', 6, 20, 13, 20], ['#', 6, 9, 6, 19], ['#', 6, 9, 10, 9],
-    ['>', 3, 1, 16, 2], ['3', 17, 1, 18, 2], ['v', 17, 3, 18, 23], ['1', 17, 24, 18, 25], ['<', 3, 24, 16, 25], ['7', 1, 24, 2, 25],
-    ['^', 1, 6, 2, 23], ['9', 1, 4, 2, 5], ['>', 3, 4, 13, 5], ['3', 14, 4, 15, 5], ['v', 14, 6, 15, 20], ['1', 14, 21, 15, 22],
-    ['<', 6, 21, 13, 22], ['7', 4, 21, 5, 22], ['^', 4, 9, 5, 20], ['9', 4, 7, 5, 8], ['>', 6, 7, 10, 8], ['3', 11, 7, 12, 8],
-    ['s', 8, 17, 11, 18], ['o', 9, 12],
-    ['H', 9, 15], ['S', 1, 1] ]) },
+  { name: 'NORTH POLE', cup: [10, 15.5], map: build('.', [
+      ['#', 1, 3, 16, 3], ['#', 16, 3, 16, 23], ['#', 3, 23, 16, 23], ['#', 3, 6, 3, 23],
+      ['#', 4, 6, 13, 6], ['#', 13, 7, 13, 20], ['#', 6, 20, 13, 20], ['#', 6, 9, 6, 19], ['#', 6, 9, 10, 9],
+      ['>', 3, 1, 16, 2], ['3', 17, 1, 18, 2], ['v', 17, 3, 18, 23], ['1', 17, 24, 18, 25], ['<', 3, 24, 16, 25], ['7', 1, 24, 2, 25],
+      ['^', 1, 6, 2, 23], ['9', 1, 4, 2, 5], ['>', 3, 4, 13, 5], ['3', 14, 4, 15, 5], ['v', 14, 6, 15, 20], ['1', 14, 21, 15, 22],
+      ['<', 6, 21, 13, 22], ['7', 4, 21, 5, 22], ['^', 4, 9, 5, 20], ['9', 4, 7, 5, 8], ['>', 6, 7, 10, 8], ['3', 11, 7, 12, 8],
+      ['s', 8, 17, 11, 18], ['o', 9, 12], ['k', 8, 14, 11, 14],
+      // half-width blocks on the belts: ride the wrong side of the lane and the ball is caught
+      ['#', 8, 1], ['#', 13, 2], ['#', 18, 9], ['#', 12, 25], ['#', 7, 24], ['#', 1, 16],
+      ['H', 9, 15], ['S', 1, 1] ]) },
   { name: 'ADVENT CALENDAR', map: (() => {
     const ops = [];
     for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) ops.push(['k', 2 + i * 3, 2 + j * 3, 3 + i * 3, 3 + j * 3]);
@@ -697,12 +704,9 @@ const CHRISTMAS = [
 const XMAS_TWEAKS = {
   'FROZEN POND': [['.', 17, 24], ['H', 17, 13], ['O', 16, 12], ['O', 16, 13], ['O', 16, 14], ['O', 17, 14], ['O', 18, 14], ['O', 8, 2], ['O', 10, 2], ['s', 8, 3, 10, 3]],
   'CHRISTMAS TREE': [['s', 3, 21], ['s', 16, 21]],
-  'ICICLES': [['s', 9, 1, 10, 3], ['k', 5, 5, 6, 5], ['s', 13, 3, 14, 4]],
-  'TOY WORKSHOP': [['k', 15, 3, 15, 6], ['k', 4, 8, 4, 11]],
   'SNOWBALL FIGHT': [['k', 6, 9, 6, 12], ['k', 3, 12, 5, 12], ['k', 13, 14, 16, 14], ['k', 13, 15, 13, 17]],
   'ADVENT CALENDAR': [['s', 1, 1, 18, 1], ['s', 1, 4, 18, 4], ['s', 1, 7, 18, 7], ['s', 1, 10, 18, 10], ['s', 1, 13, 18, 13],
     ...[1, 4, 7, 10, 13, 16].map(c => ['s', c, 1, c, 13]), ['H', 9, 3], ['H', 17, 9], ['k', 3, 12], ['H', 12, 8]],
-  'SNOWY START': [['.', 17, 5, 18, 5]],
 };
 // Pars: the middle score from tools/playtest.js, checked against play-testing
 const XMAS_PAR = { 'CHIMNEY DROP': 4, 'STOCKINGS': 4, 'REINDEER RUN': 4, 'CHRISTMAS STAR': 5, 'GINGERBREAD HOUSE': 4 };
@@ -715,6 +719,8 @@ CHRISTMAS.forEach((L, i) => {
   L.warpBFS = true;   // the par robot knows about chimneys
   L.bounce = 0.1;
 });
+const XMAS_REDONE = new Set(['SNOWY START', 'CANDY CANE', 'PRESENT PILE', 'SNOWMAN', 'GINGERBREAD HOUSE', 'ICICLES', 'REINDEER RUN', 'SNOWFLAKE', 'TOY WORKSHOP', 'NORTH POLE']);
+CHRISTMAS.forEach(L => { if (XMAS_REDONE.has(L.name)) L.bestKey = 'XMAS2 ' + L.name; });   // changed holes start with a fresh best
 // end of Christmas
 
 // Classic (reworked): the original 18 hole names and ideas, rebuilt with the newer pieces (shaped holes, corner arrows,
@@ -1226,7 +1232,7 @@ const COURSES = [
   { name: 'FUNHOUSE', key: 'FUN2', blurb: 'Slopes, bowls, many cups', holes: FUNHOUSE, col: '#ff8a3d', edge: '#c9561a' },
   { name: 'GADGETS', key: 'GADGETS2', blurb: 'Warps, glue and conveyors', holes: GADGETS, col: '#3fc1e8', edge: '#1f86a8' },
   { name: 'FACTORY', key: 'FACTORY4', blurb: 'Belts, pistons and crates', holes: FACTORY, col: '#f5b83d', edge: '#b37a12' },
-  { name: 'CHRISTMAS', blurb: 'Snow, presents and chimneys', holes: CHRISTMAS, col: '#e8463a', edge: '#a8231b' },
+  { name: 'CHRISTMAS', key: 'XMAS2', blurb: 'Snow, presents and chimneys', holes: CHRISTMAS, col: '#e8463a', edge: '#a8231b' },
 ];
 // Every course (not the daily holes) treats the dark space round a shaped hole as a drop
 COURSES.forEach(cs => cs.holes.forEach(L => { L.edgeFall = true; }));
@@ -2456,6 +2462,57 @@ function sfx(kind, v = 1) {
   }
 }
 
+// Soft music-box carols on the Christmas course. All three tunes are old, out-of-copyright carols, synthesised here.
+// Notes are NAME OCTAVE : BEATS; bass is one root note per bar.
+const CAROLS = [
+  { beat: 0.42, bar: 4,   // Jingle Bells
+    tune: 'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 ' +
+          'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4',
+    bass: 'C3 C3 C3 C3 F3 C3 D3 G3 C3 C3 C3 C3 F3 C3 G3 C3' },
+  { beat: 0.55, bar: 3,   // Silent Night
+    tune: 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 ' +
+          'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6',
+    bass: 'C3 C3 C3 C3 G3 G3 C3 C3 F3 F3 C3 C3 F3 F3 C3 C3 G3 G3 C3 C3 C3 G3 C3 C3' },
+  { beat: 0.45, bar: 3, pickup: 1,   // We Wish You a Merry Christmas
+    tune: 'G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3',
+    bass: 'C3 F3 D3 G3 E3 F3 G3 C3' },
+];
+const noteHz = n => 440 * 2 ** (({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + 12 * (+n[1] + 1) - 69) / 12);
+// Each carol as a list of [start, frequency, length, volume] in seconds, followed by a short rest
+const CAROL_NOTES = CAROLS.map(s => {
+  const ev = []; let t = 0;
+  for (const tok of s.tune.split(' ')) { const [n, b] = tok.split(':'); ev.push([t, noteHz(n), +b * s.beat, 0.022]); t += +b * s.beat; }
+  s.bass.split(' ').forEach((n, i) => ev.push([((s.pickup || 0) + i * s.bar) * s.beat, noteHz(n), s.bar * s.beat, 0.016]));
+  return { ev: ev.sort((a, b) => a[0] - b[0]), len: t + 3 * s.beat };
+});
+const MUSIC_VOL = 0.3;   // well under the putting sounds
+let musicOn = true, mus = null, song = 0;
+try { musicOn = localStorage.getItem('pixelpar-music') !== 'off'; } catch (e) {}
+function toggleMusic() { musicOn = !musicOn; try { localStorage.setItem('pixelpar-music', musicOn ? 'on' : 'off'); } catch (e) {} }
+const onXmasCourse = () => course === CHRISTMAS && (mode === 'round' || mode === 'practice');
+// Called every frame: queues the next few notes, or fades the music out when you leave the course
+function playMusic() {
+  if (!ac) return;
+  const want = musicOn && !muted && onXmasCourse() && (state === 'intro' || state === 'play' || state === 'sinking' || state === 'sunk');
+  const now = ac.currentTime;
+  if (!want) {
+    if (mus) { mus.out.gain.setTargetAtTime(0, now, 0.08); const out = mus.out; setTimeout(() => out.disconnect(), 600); mus = null; }
+    return;
+  }
+  if (!mus) { mus = { out: ac.createGain(), t0: now + 0.3, i: 0 }; mus.out.gain.value = MUSIC_VOL; mus.out.connect(ac.destination); }
+  const c = CAROL_NOTES[song];
+  if (now > mus.t0 + c.len) { song = (song + 1) % CAROL_NOTES.length; mus.t0 = now + 0.3; mus.i = 0; return; }
+  for (; mus.i < c.ev.length && mus.t0 + c.ev[mus.i][0] < now + 0.4; mus.i++) {
+    const [at, f, dur, vol] = c.ev[mus.i], t = Math.max(now, mus.t0 + at);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = f < 260 && vol < 0.02 ? 'triangle' : 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.2);   // rings on a little, like a music box
+    o.connect(g).connect(mus.out); o.start(t); o.stop(t + dur * 1.2 + 0.02);
+  }
+}
+
 // ------------------------------------------------------------
 //  Input: press anywhere, pull back, release to putt
 // ------------------------------------------------------------
@@ -3433,12 +3490,13 @@ function drawCourses() {
 function drawPause() {
   ctx.fillStyle = 'rgba(13,20,24,0.6)'; ctx.fillRect(0, 0, W, H);
   const practice = mode === 'practice';
-  const h = practice ? 92 : 74;
+  const h = (practice ? 92 : 74) + (onXmasCourse() ? 18 : 0);
   panel(20, 128 - h / 2, W - 40, h);
   txtS('PAUSED', W / 2, 128 - h / 2 + 8, C.white, 2, 'center');
   let y = 128 - h / 2 + 26;
   button(36, y, W - 72, 14, 'RESUME', () => { state = pausedFrom; }); y += 18;
   if (practice) { button(36, y, W - 72, 14, 'RESTART HOLE', () => { load(lvl); state = 'play'; }); y += 18; }
+  if (onXmasCourse()) { button(36, y, W - 72, 14, musicOn ? 'MUSIC: ON' : 'MUSIC: OFF', toggleMusic); y += 18; }
   button(36, y, W - 72, 14, practice && testing() ? 'BACK TO EDITOR' : practice ? 'HOLE SELECT' : mode === 'daily' ? 'QUIT' : mode === 'dround' ? 'SAVE AND QUIT' : 'QUIT ROUND', () => {
     if (practice && testing()) toEditor(); else if (practice) { aim = null; state = 'select'; } else goTitle();
   });
@@ -3756,6 +3814,7 @@ function loop(t) {
   acc += Math.min(100, t - last); last = t;
   while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
   draw();
+  playMusic();
   requestAnimationFrame(loop);
 }
 // ------------------------------------------------------------
