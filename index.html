@@ -913,8 +913,8 @@ const LAGOON_NEW = [
     ...springCorner('A', 1, 1), ...springCorner('B', 18, 1), ...springCorner('D', 18, 25),
     ['P', 3, 18], ['U', 3, 24], ['U', 9, 13], ['.', 8, 12, 10, 14],
     ['H', 3, 8], ['S', 2, 22] ]), theme: 8 },
-  { name: 'WHIRL BAY', map: put(smooth(paint((c, r) => ell(c, r, 10, 13.5, 8.6, 12.2) <= 1 && !(c >= 8 && r >= 10 && r <= 17) ? '.' : null), false), [
-    ['V', 8, 7], ['V', 8, 20], ['O', 4, 13],
+  { name: 'PEARL BAY', map: put(smooth(paint((c, r) => ell(c, r, 10, 13.5, 8.6, 12.2) <= 1 && !(c >= 8 && r >= 10 && r <= 17) ? '.' : null), false), [
+    ['w', 8, 6, 9, 7], ['w', 8, 20, 9, 20], ['O', 4, 13],
     ['H', 15, 6], ['S', 15, 21] ]) },
   { name: 'STEPPING STONES', map: put(paint((c, r) => ell(c, r, 10, 21.5, 6.6, 4) <= 1 || ell(c, r, 5, 14.5, 4, 3.8) <= 1 || ell(c, r, 12.5, 10.5, 4, 3.6) <= 1 || ell(c, r, 8, 4.5, 6, 3.6) <= 1 ? '.' : null), [
     ['b', 4, 16, 6, 19], ['b', 7, 11, 10, 14], ['b', 10, 6, 13, 8],
@@ -948,7 +948,7 @@ const LAGOON_TWEAKS = {
   'TIDE POOLS': [['s', 13, 3, 15, 5], ['s', 2, 12, 4, 14], ['H', 14, 4]],
 };
 // Pars: the middle score from tools/playtest.js, checked against play-testing
-const LAGOON_PAR = { 'RING ROAD': 4, 'TWIN ISLES': 5, 'TIDE POOLS': 3, 'THE JETTY': 4, 'SANDBAR': 4, 'LAGOON LOOP': 3, 'WHIRL BAY': 4, 'STEPPING STONES': 4, 'CORAL MAZE': 6, 'SHIPWRECK': 3, 'CURRENTS': 5 };
+const LAGOON_PAR = { 'RING ROAD': 4, 'TWIN ISLES': 5, 'TIDE POOLS': 3, 'THE JETTY': 4, 'SANDBAR': 4, 'LAGOON LOOP': 3, 'PEARL BAY': 4, 'STEPPING STONES': 4, 'CORAL MAZE': 6, 'SHIPWRECK': 3, 'CURRENTS': 5 };
 const LAGOON_SAME = ['RING ROAD', 'THE COVE', 'LIGHTHOUSE', 'SANDBAR'];
 LAGOON_NEW.forEach((L, i) => {
   if (LAGOON_TWEAKS[L.name]) L.map = put(L.map, LAGOON_TWEAKS[L.name]);
@@ -1039,10 +1039,10 @@ const LABYRINTH_NEW = [
   { name: 'BRICK WALLS', map: build('.', [
     ...ring(9.5, 13.5, 5.6, 6.6, 'k'), ...ring(9.5, 13.5, 2.6, 3.6, 'k'), ['.', 3, 13, 4, 14], ['.', 12, 11, 13, 12],
     ['H', 9, 13], ['S', 9, 24] ]) },
-  // Round the well, either side: a whirlpool waits in both ways
-  { name: 'WHIRLPOOL WELL', map: put(rim(smooth(carve((c, r) => ell(c, r, 10, 13.5, 8.8, 12.4) <= 1))
+  // Round the well, either side: trapdoors wait in both ways
+  { name: 'THE WELL', map: put(rim(smooth(carve((c, r) => ell(c, r, 10, 13.5, 8.8, 12.4) <= 1))
     .map((row, r) => [...row].map((t, c) => ell(c, r, 10, 13.5, 3.6, 6.2) <= 1 ? 'w' : t).join(''))), [
-    ['V', 4, 13], ['V', 14, 10], ['V', 5, 8], ['V', 14, 18], ['x', 9, 5, 10, 5], ['s', 6, 3, 7, 4], ['O', 12, 5],
+    ['x', 4, 13], ['x', 14, 10], ['x', 5, 8], ['x', 14, 18], ['x', 9, 5, 10, 5], ['s', 6, 3, 7, 4], ['O', 12, 5],
     ['H', 9, 3], ['S', 9, 23] ]), theme: 10 },
   // Two slanting walls, then a brick gate under a stone post guards the cup's corner
   { name: 'IRON GATES', map: build('.', [
@@ -1067,9 +1067,9 @@ const LABY_TWEAKS = {
   'SPIRAL': [['>', 3, 1, 15, 2], ['v', 17, 3, 18, 22], ['<', 3, 24, 6, 25], ['<', 10, 24, 15, 25]],
 };
 // Pars: the middle score from tools/playtest.js, checked against play-testing
-const LABY_PAR = { 'SPIRAL': 6, 'CROSSROADS': 4, 'SWITCHBACK': 5, 'THE KEEP': 4, 'THE SNAKE': 4, 'TRAPDOORS': 4, 'THE PORTAL': 5, 'GATEHOUSE': 5, 'WHIRLPOOL WELL': 4, 'IRON GATES': 5, 'MINOTAUR': 5, 'THRONE ROOM': 4 };
+const LABY_PAR = { 'SPIRAL': 6, 'CROSSROADS': 4, 'SWITCHBACK': 5, 'THE KEEP': 4, 'THE SNAKE': 4, 'TRAPDOORS': 4, 'THE PORTAL': 5, 'GATEHOUSE': 5, 'THE WELL': 4, 'IRON GATES': 5, 'MINOTAUR': 5, 'THRONE ROOM': 4 };
 // Holes changed after play-testing (Dec 2026) get a fresh best
-const LABY_REDONE = new Set(['CROSSROADS', 'SWITCHBACK', 'STAIRWELL', 'THE KEEP', 'PILLAR HALL', 'THE SNAKE', 'TRAPDOORS', 'ICE CELLAR', 'BRICK WALLS', 'WHIRLPOOL WELL', 'IRON GATES', 'MINOTAUR', 'THRONE ROOM']);
+const LABY_REDONE = new Set(['CROSSROADS', 'SWITCHBACK', 'STAIRWELL', 'THE KEEP', 'PILLAR HALL', 'THE SNAKE', 'TRAPDOORS', 'ICE CELLAR', 'BRICK WALLS', 'THE WELL', 'IRON GATES', 'MINOTAUR', 'THRONE ROOM']);
 LABYRINTH_NEW.forEach((L, i) => {
   if (LABY_TWEAKS[L.name]) L.map = put(L.map, LABY_TWEAKS[L.name]);
   L.par = LABY_PAR[L.name] || 3;
@@ -1088,45 +1088,53 @@ const belt = (t, r0, r1, cx) => { const ops = []; for (let r = r0; r <= r1; r++)
 const FACTORY_NEW = [
   { name: 'PISTON PASS', map: build('.', [
     ['#', 1, 1, 3, 25], ['#', 16, 1, 18, 25],
-    ['>', 4, 18, 15, 19], ['<', 4, 12, 15, 13], ['>', 4, 6, 15, 7],
-    ['P', 4, 16], ['P', 15, 10], ['P', 4, 4], ['O', 9, 9], ['O', 11, 21],
-    ['k', 8, 4, 12, 4], ['s', 4, 1, 5, 2], ['s', 14, 1, 15, 2],
-    ['H', 10, 2], ['S', 10, 24] ]) },
+    // three belts, each tipping into a pit, with a baffle after each so there is no straight shot
+    ['>', 4, 18, 13, 20], ['x', 15, 18, 15, 20], ['#', 4, 16, 10, 16],
+    ['<', 6, 11, 15, 13], ['x', 4, 11, 4, 13], ['#', 9, 9, 15, 9],
+    ['>', 4, 5, 13, 7], ['x', 15, 5, 15, 7],
+    ['P', 4, 22], ['P', 4, 2], ['O', 7, 22],
+    ['H', 12, 2], ['S', 8, 24] ]) },
   { name: 'GEARBOX', map: build('.', [
     ['#', 1, 9, 18, 9], ['.', 3, 9, 5, 9], ['.', 14, 9, 16, 9],
     ['<', 7, 10, 9, 12], ['>', 10, 10, 12, 12], ['P', 9, 15], ['P', 5, 13], ['P', 14, 13],
     ['x', 7, 4, 12, 4], ['O', 4, 4], ['O', 15, 4], ['P', 9, 6], ['r', 1, 17, 18, 18],
-    ['H', 9, 2], ['H', 17, 2], ['S', 9, 23] ]) },
-  { name: 'CRUSHER', map: put(smooth(carve((c, r) => Math.abs(c + 0.5 - 10) <= 2.6 + Math.abs(r - 13) * 0.55), true), [
-    ['k', 9, 13, 10, 13], ['s', 3, 3, 4, 4], ['s', 15, 3, 16, 4], ['O', 7, 19], ['O', 12, 19], ['O', 9, 6],
-    ['g', 8, 16, 11, 16],
-    ['H', 9, 2], ['H', 15, 6], ['S', 9, 24] ]) },
-  { name: 'PIT STOP', map: build('.', [
-    ['x', 1, 8, 18, 18], ['.', 2, 13, 4, 18], ['.', 2, 13, 16, 15], ['.', 14, 8, 16, 15],
-    ['>', 5, 13, 13, 15], ['9', 14, 13, 16, 15], ['^', 14, 9, 16, 12],
-    ['s', 1, 1, 2, 2], ['O', 16, 23], ['O', 17, 22], ['O', 8, 4], ['O', 6, 21], ['P', 11, 5],
-    ['T', 17, 24], ['T', 16, 2],
-    ['H', 3, 3], ['S', 3, 23] ]) },
-  { name: 'WHIRL BASIN', map: put(smooth(carve((c, r) => ell(c, r, 10, 13.5, 8.9, 12.6) <= 1), true), [
-    ['V', 6, 8], ['V', 13, 8], ['V', 6, 15], ['V', 13, 15],
-    ['s', 8, 14, 11, 14], ['O', 3, 12], ['O', 16, 12], ['<', 3, 19, 9, 19], ['>', 10, 19, 16, 19],
-    ['H', 10, 10], ['O', 9, 10], ['O', 11, 10], ['P', 10, 12], ['S', 10, 23] ]) },
+    ['H', 9, 2], ['S', 9, 23] ]) },
+  { name: 'CRUSHER', cup: [10, 3.5], tee: [10, 23.5], map: put(smooth(carve((c, r) => Math.abs(c + 0.5 - 10) <= 3.6 + Math.abs(r - 13) * 0.5), true), [
+    // two jaws reach in from opposite sides of the waist, so there is no straight line up
+    ['#', 6, 10, 9, 10], ['#', 10, 16, 13, 16], ['x', 4, 3, 5, 4], ['x', 14, 3, 15, 4], ['O', 8, 6], ['O', 11, 6],
+    ['H', 9, 3], ['S', 9, 23] ]) },
+  { name: 'PIT STOP', cup: [15, 23], tee: [5, 23], map: build('.', [   // one clean hairpin: up a belt, over the top, down the other
+    ['#', 9, 10, 10, 25],
+    ['#', 1, 1, 4, 1], ['#', 1, 2, 2, 3], ['A', 3, 2], ['A', 1, 4], ['A', 5, 1],
+    ['#', 15, 1, 18, 1], ['#', 17, 2, 18, 3], ['B', 16, 2], ['B', 18, 4], ['B', 14, 1],
+    ['^', 3, 12, 6, 18], ['x', 1, 12, 2, 18], ['x', 7, 12, 8, 18], ['>', 7, 3, 12, 6],
+    ['v', 13, 12, 16, 18], ['x', 11, 12, 12, 18], ['x', 17, 12, 18, 18],
+    ['O', 9, 8], ['O', 10, 8], ['O', 4, 20], ['O', 15, 20], ['s', 13, 25, 16, 25],
+    ['H', 14, 23], ['S', 4, 23] ]) },
+  { name: 'TWIN GATES', map: put(smooth(carve((c, r) => ell(c, r, 10, 13.5, 8.9, 12.6) <= 1), true), [
+    // two walls, each with one gate that has crates across the middle; a spring post guards the cup
+    ['#', 1, 17, 9, 17], ['#', 16, 17, 18, 17], ['k', 12, 17, 13, 17],
+    ['#', 1, 10, 3, 10], ['#', 10, 10, 18, 10], ['k', 6, 10, 7, 10],
+    ['P', 11, 4], ['O', 6, 3],
+    ['H', 8, 3], ['S', 9, 23] ]) },
   { name: 'SAWMILL', map: build('.', [
     ...[3, 4, 5, 6, 9, 10, 13, 14, 15, 16].map(c => ['O', c, 7]), ...[2, 3, 4, 7, 8, 11, 12, 15, 16, 17].map(c => ['O', c, 13]), ...[3, 4, 5, 8, 9, 10, 11, 14, 15, 16].map(c => ['O', c, 19]),
     ['>', 1, 9, 18, 10], ['<', 1, 15, 18, 16], ['s', 1, 1, 2, 3], ['s', 17, 1, 18, 3],
     ['Q', 1, 1], ['W', 18, 1], ['P', 9, 4],
     ['H', 9, 2], ['S', 10, 24] ]) },
-  { name: 'FORK', map: build('.', [
-    ['#', 9, 6, 10, 25], ['P', 9, 5], ['P', 10, 5],
-    ['v', 1, 8, 8, 12], ['3', 1, 13, 8, 14], ['O', 3, 19], ['O', 6, 21], ['g', 1, 16, 3, 16],
-    ['x', 11, 12, 14, 12], ['x', 15, 17, 18, 17], ['O', 13, 8], ['P', 16, 14], ['O', 12, 20], ['<', 15, 20, 18, 21],
-    ['H', 4, 23], ['H', 15, 23], ['S', 9, 2] ]) },
-  { name: 'GRINDER', map: build('.', [
-    ['#', 12, 1, 12, 6], ['#', 12, 6, 16, 6], ['s', 13, 1, 14, 2],
-    ['>', 7, 10, 13, 10], ['3', 14, 10], ['v', 14, 11, 14, 17], ['1', 14, 18], ['<', 7, 18, 13, 18], ['7', 6, 18], ['^', 6, 11, 6, 17], ['9', 6, 10],
-    ['#', 8, 12, 12, 16], ['P', 10, 11], ['P', 10, 17],
-    ['O', 3, 8], ['O', 16, 21], ['O', 3, 18], ['X', 18, 25], ['Q', 1, 1],
-    ['H', 15, 3], ['S', 3, 23] ]) },
+  { name: 'FORK', cup: [10, 24], tee: [10, 3], map: build('.', [
+    // two matching lanes between pits to the one cup: a fast belt on the left, bumper posts on the right
+    ['#', 9, 6, 10, 19], ['P', 9, 5], ['P', 10, 5],
+    ['x', 1, 11, 2, 17], ['v', 3, 11, 6, 17], ['x', 7, 11, 8, 17],
+    ['x', 11, 11, 12, 17], ['P', 14, 11], ['P', 15, 14], ['P', 14, 17], ['x', 17, 11, 18, 17],
+    ['x', 1, 24, 4, 25], ['x', 15, 24, 18, 25], ['>', 4, 21, 7, 22], ['<', 12, 21, 15, 22], ['O', 7, 23], ['O', 12, 23],
+    ['H', 9, 24], ['S', 9, 3] ]) },
+  { name: 'GRINDER', map: build('#', [   // the cup is inside the grinder: ride the belts round to the one door at the top
+    ['.', 3, 2, 16, 24],
+    ['#', 6, 8, 13, 17], ['.', 7, 9, 12, 16], ['.', 9, 8, 10, 8],
+    ['^', 3, 9, 5, 16], ['v', 14, 9, 16, 16], ['>', 6, 5, 13, 7], ['<', 6, 18, 13, 20],
+    ['x', 3, 2, 4, 3], ['x', 15, 2, 16, 3], ['O', 7, 12], ['O', 12, 12],
+    ['H', 9, 14], ['S', 9, 23] ]) },
   { name: 'PEGBOARD', map: (() => {
     const ops = [['>', 1, 5, 18, 9], ['<', 1, 11, 18, 15], ['>', 1, 17, 18, 21], ['x', 7, 23, 8, 25], ['x', 12, 23, 13, 25], ['x', 1, 23, 1, 25], ['x', 18, 23, 18, 25]];
     [7, 10, 13, 16, 19].forEach((r, k) => (k % 2 ? [5, 9, 13, 17] : [3, 7, 11, 15]).forEach((c, j) => ops.push([(j + k) % 3 ? 'O' : 'P', c, r])));
@@ -1142,39 +1150,46 @@ const FACTORY_NEW = [
     ...belt('9', 17, 22, r => 10 - (r - 13) * 0.7 - 0.5), ...belt('7', 4, 9, r => 10 + (r - 13) * 0.7 - 0.5),
     ['P', 9, 13], ['O', 15, 20], ['s', 15, 3, 16, 4],
     ['H', 2, 2], ['H', 16, 2], ['S', 2, 24] ]) },
-  { name: 'VALVE', map: build('.', [
-    ['#', 3, 9, 18, 9], ['x', 6, 5, 12, 5], ['x', 6, 1, 6, 4], ['O', 3, 3], ['s', 15, 1, 18, 2],
-    ['r', 1, 13, 10, 14], ['O', 5, 18], ['P', 12, 16], ['g', 11, 20, 13, 22], ['^', 1, 10, 2, 20],
-    ['T', 16, 21], ['T', 15, 6],
-    ['H', 9, 3], ['S', 4, 23] ]) },
-  { name: 'PIT LANE', map: build('r', [
+  { name: 'VALVE', map: bowl(build('.', [   // the warp across the hole is the only way to the top floor
+    ['#', 1, 9, 18, 9],
+    ['#', 1, 18, 11, 18], ['<', 6, 13, 13, 15], ['x', 1, 13, 3, 15], ['g', 14, 13, 15, 15], ['O', 6, 22], ['P', 12, 21], ['T', 15, 12],
+    ['x', 11, 1, 12, 5], ['#', 7, 6, 8, 8], ['r', 13, 1, 15, 8], ['O', 4, 6], ['T', 16, 7],
+    ['H', 3, 3], ['S', 3, 23] ]), 15, 12) },
+  { name: 'PIT LANE', cup: [10, 10.5], tee: [10, 23.5], map: build('r', [
     ['.', 2, 22, 17, 24], ['.', 15, 3, 17, 24], ['.', 2, 3, 17, 5], ['.', 2, 3, 4, 19], ['.', 2, 17, 12, 19], ['.', 10, 8, 12, 19],
     ['>', 5, 22, 14, 24], ['9', 15, 22, 17, 24], ['^', 15, 6, 17, 21], ['7', 15, 3, 17, 5], ['<', 5, 3, 14, 5], ['1', 2, 3, 4, 5],
     ['v', 2, 6, 4, 16], ['3', 2, 17, 4, 19], ['>', 5, 17, 9, 19], ['9', 10, 17, 12, 19],
-    ['x', 6, 8, 8, 14], ['x', 13, 10, 13, 16], ['x', 1, 25, 3, 25], ['x', 18, 1, 18, 3],
-    ['k', 12, 11, 14, 11], ['P', 3, 11],
-    ['H', 11, 9], ['S', 3, 23] ]) },
-  { name: 'TURNSTILE', map: build('.', [
-    ['#', 1, 13, 5, 13], ['#', 14, 13, 18, 13], ['P', 7, 13], ['P', 12, 13], ['O', 9, 11], ['O', 10, 15],
-    ['s', 8, 6, 12, 6], ['O', 5, 3], ['O', 14, 3], ['^', 6, 16, 13, 18],
-    ['g', 1, 18, 4, 25], ['g', 15, 18, 18, 25], ['Z', 1, 12], ['X', 18, 12],
-    ['H', 10, 4], ['S', 10, 23] ]) },
+    ['x', 1, 25, 3, 25], ['x', 18, 1, 18, 3],
+    // the middle is walled off: the only way in is a full lap, down the left side last
+    ['#', 5, 6, 14, 6], ['#', 5, 7, 5, 16], ['#', 14, 7, 14, 21], ['#', 5, 21, 13, 21], ['#', 1, 21, 4, 21],
+    // the cup sits centre stage: a pit behind, a wall in front, crates and logs at its sides
+    ['.', 6, 7, 13, 16], ['x', 8, 7, 11, 7], ['#', 8, 13, 11, 13], ['k', 7, 10], ['k', 12, 10], ['O', 7, 8], ['O', 12, 8],
+    ['H', 10, 10], ['S', 9, 23] ]) },
+  { name: 'TURNSTILE', map: build('.', [   // a revolving door of belts round a centre post
+    ['#', 1, 18, 6, 18], ['#', 13, 18, 18, 18], ['#', 1, 7, 6, 7], ['#', 13, 7, 18, 7],
+    ['#', 9, 11, 10, 14],
+    ['>', 5, 9, 14, 10], ['v', 13, 11, 14, 14], ['<', 5, 15, 14, 16], ['^', 5, 11, 6, 14],
+    ['x', 1, 8, 2, 11], ['x', 17, 14, 18, 17], ['P', 9, 4], ['O', 6, 3], ['O', 13, 3], ['P', 4, 13], ['P', 15, 12],
+    ['H', 10, 2], ['S', 10, 23] ]) },
   { name: 'SKID PAN', map: build('i', [
-    ['.', 1, 22, 5, 25], ['O', 13, 5], ['O', 15, 6], ['V', 9, 14], ['#', 5, 8, 8, 8], ['#', 11, 19, 14, 19],
+    ['.', 1, 22, 5, 25], ['O', 13, 5], ['O', 15, 6], ['O', 9, 14], ['#', 5, 8, 8, 8], ['#', 11, 19, 14, 19],
     ['>', 1, 17, 18, 17], ['<', 1, 11, 18, 11],
-    ['#', 12, 1, 12, 6], ['#', 12, 6, 18, 6], ['.', 13, 1, 18, 5], ['.', 12, 3], ['k', 15, 6], ['V', 10, 3],
+    ['#', 12, 1, 12, 6], ['#', 12, 6, 18, 6], ['.', 13, 1, 18, 5], ['.', 12, 2, 12, 3], ['O', 10, 3],
+    // the only way into the cup room is its door; pits catch a slide that gets away
+    ['x', 17, 7, 18, 10], ['x', 1, 12, 2, 16], ['x', 13, 25, 18, 25], ['x', 9, 5, 11, 5],
     ['H', 16, 3], ['S', 3, 24] ]) },
   { name: 'ASSEMBLY LINE', map: build('#', [
-    ['.', 1, 18, 18, 25], ['.', 1, 10, 18, 16], ['.', 1, 17, 2, 17],
-    ['^', 1, 15, 2, 17], ['9', 1, 12, 2, 14], ['>', 3, 12, 16, 14],
-    ['k', 6, 12], ['k', 10, 14], ['k', 14, 13], ['P', 8, 10], ['P', 12, 16],
-    ['O', 8, 21], ['O', 12, 23], ['s', 4, 23, 5, 24],
-    ['H', 17, 16], ['O', 17, 14], [' ', 0, 0, 19, 8], ['S', 16, 23] ]) },
-  { name: 'REACTOR', map: put(smooth(carve((c, r) => ell(c, r, 10, 13.5, 8.9, 12.6) <= 1), true), [
+    ['.', 1, 18, 18, 25], ['.', 1, 1, 18, 16], ['.', 1, 17, 2, 17],
+    ['^', 1, 10, 2, 17], ['9', 1, 4, 2, 9], ['>', 3, 4, 16, 9],
+    ['k', 6, 4, 6, 6], ['k', 10, 7, 10, 9], ['k', 14, 5, 14, 7], ['P', 8, 2], ['P', 13, 1], ['P', 12, 14],
+    ['O', 17, 8], ['O', 8, 21], ['O', 12, 23], ['s', 4, 23, 5, 24],
+    ['H', 16, 15], ['S', 16, 23] ]) },
+  { name: 'REACTOR', cup: [10, 15.5], map: put(smooth(carve((c, r) => ell(c, r, 10, 13.5, 8.9, 12.6) <= 1), true), [
     ...rect(6, 10, 13, 17, 'k'), ['.', 9, 17, 10, 17],
-    ['V', 4, 6], ['V', 15, 6], ['O', 4, 20], ['O', 15, 20], ['O', 9, 6],
-    ['P', 7, 11], ['P', 12, 11], ['g', 8, 15, 11, 15], ['U', 3, 13], ['U', 16, 22],
-    ['H', 9, 12], ['H', 10, 12], ['S', 9, 23] ]) },
+    ['O', 4, 6], ['O', 15, 6], ['O', 4, 20], ['O', 15, 20], ['O', 9, 6],
+    // inside the block: a crate right under the door, and the cup low down between two pits
+    ['k', 9, 13, 10, 13], ['x', 7, 15, 7, 16], ['x', 12, 15, 12, 16], ['U', 3, 13], ['U', 16, 22],
+    ['H', 9, 15], ['S', 9, 23] ]) },
   { name: 'GRAND MACHINE', map: build('.', [
     ['#', 1, 18, 15, 18], ['#', 4, 9, 18, 9],
     ['^', 16, 15, 18, 17], ['7', 16, 12, 18, 14], ['<', 4, 12, 15, 14], ['7', 1, 12, 3, 14], ['^', 1, 10, 3, 11],
@@ -1185,13 +1200,13 @@ const FACTORY_NEW = [
 ];
 // Fixes from play-testing with the par robot
 const FACTORY_TWEAKS = {
-  'WHIRL BASIN': [['k', 9, 11, 11, 11], ['.', 10, 12], ['P', 6, 11]],
   'PEGBOARD': [['k', 3, 23, 5, 23], ['k', 9, 23, 11, 23], ['k', 14, 23, 16, 23]],
   'SCISSORS': [['s', 15, 1, 17, 3], ['H', 16, 23], ['k', 1, 3, 4, 3], ['k', 13, 21, 17, 21], ['x', 8, 12, 11, 14], ['P', 9, 13], ...belt('1', 17, 22, r => 10 - (r - 13) * 0.7 - 0.5)],
-  'REACTOR': [['k', 9, 17, 10, 17], ['.', 9, 10, 10, 10]],
+  'REACTOR': [['k', 9, 17, 10, 17], ['.', 8, 10, 11, 10]],
   'SKID PAN': [['i', 10, 17, 18, 17], ['i', 1, 11, 9, 11]],
-  'PIT LANE': [['.', 10, 11, 12, 11]],
 };
+// Holes changed after the user's play-throughs (13-14 Dec 2026)
+const FACTORY_REDONE = new Set(['PISTON PASS', 'GEARBOX', 'CRUSHER', 'PIT STOP', 'TWIN GATES', 'FORK', 'GRINDER', 'VALVE', 'PIT LANE', 'TURNSTILE', 'ASSEMBLY LINE', 'SKID PAN', 'REACTOR']);
 // Pars: the middle score from tools/playtest.js, checked against play-testing
 const FACTORY_PAR = { 'GRAND MACHINE': 4 };
 FACTORY_NEW.forEach((L, i) => {
@@ -1199,18 +1214,18 @@ FACTORY_NEW.forEach((L, i) => {
   L.par = FACTORY_PAR[L.name] || 3;
   L.theme = (i * 5 + 1) % 7;
   L.triDiag = true; L.warpBFS = true; L.bounce = 0.1;
-  L.bestKey = 'FACTORY2 ' + L.name;   // new holes, so old bests for the same names don't carry over
+  L.bestKey = (FACTORY_REDONE.has(L.name) ? 'FACTORY4 ' : 'FACTORY2 ') + L.name;   // changed holes start with a fresh best
 });
 FACTORY.length = 0; FACTORY.push(...FACTORY_NEW);
 // end of Factory
 
 const COURSES = [
   { name: 'CLASSIC', key: 'CLASSIC2', blurb: 'Windmills and bricks', holes: LEVELS, col: '#2fbf71', edge: '#1c8a4f' },
-  { name: 'LAGOON', key: 'LAGOON3', blurb: 'Islands and bridges', holes: LAGOON, col: '#3fa7ff', edge: '#1d6fc0' },
-  { name: 'LABYRINTH', key: 'LABY3', blurb: 'Mazes and trapdoors', holes: LABYRINTH, col: '#9d6bff', edge: '#6a3fd0' },
+  { name: 'LAGOON', key: 'LAGOON4', blurb: 'Islands and bridges', holes: LAGOON, col: '#3fa7ff', edge: '#1d6fc0' },
+  { name: 'LABYRINTH', key: 'LABY4', blurb: 'Mazes and trapdoors', holes: LABYRINTH, col: '#9d6bff', edge: '#6a3fd0' },
   { name: 'FUNHOUSE', key: 'FUN2', blurb: 'Slopes, bowls, many cups', holes: FUNHOUSE, col: '#ff8a3d', edge: '#c9561a' },
   { name: 'GADGETS', key: 'GADGETS2', blurb: 'Warps, glue and conveyors', holes: GADGETS, col: '#3fc1e8', edge: '#1f86a8' },
-  { name: 'FACTORY', key: 'FACTORY2', blurb: 'Belts, pistons and crates', holes: FACTORY, col: '#f5b83d', edge: '#b37a12' },
+  { name: 'FACTORY', key: 'FACTORY4', blurb: 'Belts, pistons and crates', holes: FACTORY, col: '#f5b83d', edge: '#b37a12' },
   { name: 'CHRISTMAS', blurb: 'Snow, presents and chimneys', holes: CHRISTMAS, col: '#e8463a', edge: '#a8231b' },
 ];
 // Every course (not the daily holes) treats the dark space round a shaped hole as a drop
@@ -1947,8 +1962,11 @@ function load(i) {
     }
     grid.push(a);
   }
+  // A hole can set its tee or cup in tile units, to sit dead centre (the middle of the course is between two tiles)
+  if (L.tee) start = { x: L.tee[0] * TS, y: (L.tee[1] + off) * TS };
+  if (L.cup) holes = [{ x: L.cup[0] * TS, y: (L.cup[1] + off) * TS }];
   hole = holes[0];
-  ball = { x: start.x, y: start.y, vx: 0, vy: 0, moving: false, shotX: start.x, shotY: start.y, size: R };
+  ball ={ x: start.x, y: start.y, vx: 0, vy: 0, moving: false, shotX: start.x, shotY: start.y, size: R };
   strokes = 0; aim = null; particles = []; toast = null; shotLog = []; armed = null; ball.boost = null;
   fx = effects(); floatUsed = false; holeCoins = 0;
   fx.slope *= L.slopeK || 1;   // some holes have steeper slopes
